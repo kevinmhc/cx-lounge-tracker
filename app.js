@@ -1416,7 +1416,17 @@
     });
     render();
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js").catch(function () {});
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
+        if (reg && reg.update) reg.update();
+      }).catch(function () {});
+      if (!window.__cxSwReloadBound) {
+        window.__cxSwReloadBound = true;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (window.__cxSwReloading) return;
+          window.__cxSwReloading = true;
+          location.reload();
+        });
+      }
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

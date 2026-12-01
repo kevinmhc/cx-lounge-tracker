@@ -1,5 +1,6 @@
-/* Basic offline cache for the static tracker. */
-var CACHE = "cx-lounge-tracker-v2";
+/* Network-first for HTML/JS/CSS so a deploy is not stuck behind a stale cache.
+   Icons stay cache-first. skipWaiting + clients.claim; old caches are dropped. */
+var CACHE = "cx-lounge-tracker-v3";
 var ASSETS = [
   "./",
   "./index.html",
@@ -29,14 +30,44 @@ self.addEventListener("activate", function (event) {
   );
 });
 
+function isShellRequest(request) {
+  if (request.mode === "navigate") return true;
+  var dest = request.destination;
+  if (dest === "document" || dest === "script" || dest === "style") return true;
+  try {
+    var url = new URL(request.url);
+    if (url.origin !== self.location.origin) return false;
+    return /\.(?:html|js|css)$/.test(url.pathname) || /\/$/.test(url.pathname);
+  } catch (e) {
+    return false;
+  }
+}
+
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
-  event.respondWith(
-    caches.match(event.request).then(function (cached) {
-      var fetched = fetch(event.request).then(function (res) {
+  var req = event.request;
+  if (isShellRequest(req)) {
+    event.respondWith(
+      fetch(req).then(function (res) {
         if (res && res.ok && res.type === "basic") {
           var copy = res.clone();
-          caches.open(CACHE).then(function (cache) { cache.put(event.request, copy); });
+          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req).then(function (cached) {
+          return cached || caches.match("./index.html");
+        });
+      })
+    );
+    return;
+  }
+  event.respondWith(
+    caches.match(req).then(function (cached) {
+      var fetched = fetch(req).then(function (res) {
+        if (res && res.ok && res.type === "basic") {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (cache) { cache.put(req, copy); });
         }
         return res;
       }).catch(function () { return cached; });
