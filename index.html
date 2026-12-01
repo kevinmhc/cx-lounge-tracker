@@ -16,20 +16,12 @@
 </head>
 <body>
   <div id="app">
-    <header class="nav-header" id="nav-header">
-      <div class="nav-header-inner">
-        <p class="eyebrow" id="header-eyebrow">Cathay Pacific</p>
-        <div class="nav-title-row">
-          <h1 id="header-title">Visits</h1>
-          <button type="button" class="icon-btn header-action hidden" id="header-action" aria-label="Add"></button>
-        </div>
-      </div>
-    </header>
-
     <main id="view-visits" class="view is-active" data-tab="visits"></main>
     <main id="view-cost" class="view" data-tab="cost" hidden></main>
     <main id="view-stats" class="view" data-tab="stats" hidden></main>
     <main id="view-settings" class="view" data-tab="settings" hidden></main>
+
+    <button type="button" class="fab hidden" id="fab-add" aria-label="Add"></button>
 
     <nav class="tabbar" aria-label="Main">
       <button type="button" class="tab is-active" data-tab="visits">

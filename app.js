@@ -416,6 +416,30 @@
     if (isZh()) return d.getFullYear() + "年" + (d.getMonth() + 1) + "月" + d.getDate() + "日";
     return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   }
+  function formatDateShort(ymd) {
+    var d = parseYmd(ymd);
+    if (!d) return ymd || "";
+    var y = d.getFullYear();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    if (isZh()) return y + "/" + m + "/" + day;
+    var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return day + " " + months[d.getMonth()] + " " + String(y).slice(2);
+  }
+  function parseFlightNo(raw) {
+    var s = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (!s) return { code: "CX", num: "" };
+    var m = s.match(/^([A-Z]{1,3})(\d.*)$/);
+    if (m) return { code: m[1], num: m[2].replace(/[^0-9A-Z]/g, "") };
+    if (/^[A-Z]{1,3}$/.test(s)) return { code: s, num: "" };
+    return { code: "CX", num: s };
+  }
+  function joinFlightNo(code, num) {
+    code = String(code || "").trim().toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+    num = String(num || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (!num) return "";
+    return (code || "CX") + num;
+  }
   function formatMonth(ym) {
     var p = String(ym || "").split("-");
     var d = new Date(Number(p[0]), Number(p[1]) - 1, 1);
@@ -446,13 +470,51 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
+  function stripCornerQuotes(str) {
+    return String(str || "").replace(/[「」]/g, " ").replace(/\s+/g, " ").trim();
+  }
   function loungeName(l) {
     if (!l) return isZh() ? "未知貴賓室" : "Unknown lounge";
-    var n = isZh() ? (l.nameZh || l.name) : l.name;
-    if (l.name === "Cathay Pacific Lounge" || (isZh() && l.nameZh === "國泰航空貴賓室")) {
+    var n = stripCornerQuotes(isZh() ? (l.nameZh || l.name) : l.name);
+    var zhName = stripCornerQuotes(l.nameZh || "");
+    if (l.name === "Cathay Pacific Lounge" || (isZh() && zhName === "國泰航空貴賓室")) {
       n = n + " · " + l.airport;
     }
     return n;
+  }
+  function roomClassLabel(cls) {
+    if (cls === "First") return isZh() ? "頭等" : "First";
+    if (cls === "Business") return isZh() ? "商務" : "Business";
+    return "";
+  }
+  function mostLoungeDisplay(l) {
+    if (!l) return { title: t("stats.noRank"), subtitle: "" };
+    var families = {
+      "hkg-wing-first": { en: "The Wing", zh: "寰宇堂", room: "First" },
+      "hkg-wing-business": { en: "The Wing", zh: "寰宇堂", room: "Business" },
+      "hkg-pier-first": { en: "The Pier", zh: "玉衡堂", room: "First" },
+      "hkg-pier-business": { en: "The Pier", zh: "玉衡堂", room: "Business" },
+      "hkg-deck": { en: "The Deck", zh: "玲瓏堂", room: "" },
+      "hkg-bridge": { en: "The Bridge", zh: "逸連堂", room: "" }
+    };
+    if (families[l.id]) {
+      var f = families[l.id];
+      return { title: isZh() ? f.zh : f.en, subtitle: f.room ? roomClassLabel(f.room) : "" };
+    }
+    var airport = l.airport || "";
+    var siblings = allLounges().filter(function (x) { return x.airport === airport; });
+    var subtitle = siblings.length > 1 ? roomClassLabel(l.class) : "";
+    return { title: airport || (isZh() ? "未知" : "Unknown"), subtitle: subtitle };
+  }
+  function loungeShortName(l) {
+    return mostLoungeDisplay(l).title;
+  }
+  function airportShortName(row) {
+    if (!row) return t("stats.noRank");
+    var l = allLounges().find(function (x) { return x.airport === row.key; });
+    var city = l ? cityName(l) : "";
+    if (!city) return row.key;
+    return row.key + " · " + city;
   }
   function cityName(l) { return l ? (isZh() ? (l.cityZh || l.city) : l.city) : ""; }
   function terminalName(l) { return l ? (isZh() ? (l.terminalZh || l.terminal) : l.terminal) : ""; }
@@ -494,16 +556,14 @@
     if (active) active.scrollTop = 0;
   }
   function updateChrome() {
-    var titles = { visits: t("visits.title"), cost: t("cost.title"), stats: t("stats.title"), settings: t("settings.title") };
-    document.getElementById("header-title").textContent = titles[currentTab] || t("app.name");
-    document.getElementById("header-eyebrow").textContent = t("header.eyebrow");
     document.documentElement.lang = isZh() ? "zh-Hant" : "en";
     document.title = t("app.name");
     document.querySelectorAll(".tab").forEach(function (btn) {
       var label = btn.querySelector(".tab-label");
       if (label) label.textContent = t("tab." + btn.getAttribute("data-tab"));
     });
-    var action = document.getElementById("header-action");
+    var action = document.getElementById("fab-add");
+    if (!action) return;
     if (currentTab === "visits" || currentTab === "cost") {
       action.classList.remove("hidden");
       action.innerHTML = plusSvg();
@@ -545,7 +605,7 @@
         open = true;
       }
       var l = getLounge(v.loungeId);
-      var bits = [formatDate(v.date), v.flightNo, cabinLabel(v.cabin)].filter(Boolean).join(" · ");
+      var bits = [formatDate(v.date), v.flightNo].filter(Boolean).join(" · ");
       var where = l ? (l.airport + " · " + cityName(l)) : "";
       html += '<button type="button" class="row" data-edit-visit="' + esc(v.id) + '">' +
         '<div class="row-main"><p class="row-title">' + esc(loungeName(l)) + "</p>" +
@@ -568,15 +628,12 @@
   function openVisitSheet(existing) {
     var v = existing || { id: "", loungeId: "", date: todayYmd(), flightNo: "", cabin: "", notes: "" };
     var l = getLounge(v.loungeId);
-    var cabinOpts = '<option value="">—</option>' + CABINS.map(function (c) {
-      return '<option value="' + c + '"' + (v.cabin === c ? " selected" : "") + ">" + esc(cabinLabel(c)) + "</option>";
-    }).join("");
+    var fl = parseFlightNo(v.flightNo);
     var body = '<div class="group form-group">' +
       fieldRow(t("visits.lounge"), '<button type="button" class="picker-btn' + (l ? "" : " placeholder") + '" id="pick-lounge-btn">' +
         esc(l ? loungeName(l) + " · " + l.airport : t("visits.pickLounge")) + "</button>") +
       fieldRow(t("visits.date"), '<input type="date" id="visit-date" value="' + esc(v.date) + '" required>') +
-      fieldRow(t("visits.flight"), '<input type="text" id="visit-flight" value="' + esc(v.flightNo) + '" placeholder="CX123" autocomplete="off" autocapitalize="characters">') +
-      fieldRow(t("visits.cabin"), '<select id="visit-cabin">' + cabinOpts + "</select>") +
+      fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
       '<div class="field stacked"><label for="visit-notes">' + esc(t("visits.notes")) + '</label><textarea id="visit-notes" maxlength="500">' + esc(v.notes) + "</textarea></div>" +
       "</div>";
     if (existing) {
@@ -596,6 +653,21 @@
             btn.classList.toggle("placeholder", !picked);
           });
         });
+        var code = sheet.querySelector("#visit-flight-code");
+        var num = sheet.querySelector("#visit-flight-num");
+        if (code) {
+          code.addEventListener("input", function () {
+            var start = code.selectionStart;
+            code.value = code.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+            try { code.setSelectionRange(start, start); } catch (err) {}
+          });
+        }
+        if (num) {
+          num.addEventListener("input", function () {
+            num.value = num.value.toUpperCase().replace(/[^0-9]/g, "").slice(0, 5);
+          });
+          if (!existing) num.focus();
+        }
         if (existing) {
           sheet.querySelector("#delete-visit").addEventListener("click", function () {
             state.visits = state.visits.filter(function (x) { return x.id !== v.id; });
@@ -614,8 +686,8 @@
           id: v.id || uid(),
           loungeId: loungeId,
           date: date,
-          flightNo: sheet.querySelector("#visit-flight").value.trim(),
-          cabin: sheet.querySelector("#visit-cabin").value,
+          flightNo: joinFlightNo(sheet.querySelector("#visit-flight-code").value, sheet.querySelector("#visit-flight-num").value),
+          cabin: v.cabin || "",
           notes: sheet.querySelector("#visit-notes").value.trim(),
           createdAt: v.createdAt || nowIso(),
           updatedAt: nowIso()
@@ -630,6 +702,13 @@
     var sheetEl = document.querySelector("#sheet-root .sheet:last-of-type");
     if (sheetEl) sheetEl.dataset.loungeId = v.loungeId || "";
   }
+  function loungeClassPickRank(l) {
+    var c = (l && l.class) || "";
+    if (c === "Business") return 0;
+    if (c === "First & Business") return 1;
+    if (c === "First") return 2;
+    return 3;
+  }
   function groupByAirport(list) {
     var order = [];
     var map = {};
@@ -641,6 +720,17 @@
       }
       map[key].lounges.push(l);
     });
+    var tier = (state && state.settings && state.settings.targetTier) || "";
+    if (tier === "Silver" || tier === "Gold") {
+      order.forEach(function (g) {
+        g.lounges.sort(function (a, b) {
+          var ra = loungeClassPickRank(a);
+          var rb = loungeClassPickRank(b);
+          if (ra !== rb) return ra - rb;
+          return 0;
+        });
+      });
+    }
     order.sort(function (a, b) {
       var aa = a.lounges[0];
       var bb = b.lounges[0];
@@ -947,6 +1037,24 @@
     var pb = b.split("-").map(Number);
     return (pb[0] - pa[0]) * 12 + (pb[1] - pa[1]);
   }
+  function badgeIcon(id) {
+    var paths = {
+      firstSip: '<path d="M7 10h8a3.8 3.8 0 0 1 0 7.6H7V10z"/><path d="M15 12.2h1.4a2.6 2.6 0 1 1 0 5.2H15"/><path d="M9.2 8.6c.4-1.3 1.4-2.1 2.8-2.3"/><path d="M6 20.2h12"/>',
+      regular5: '<circle cx="12" cy="7.2" r="1.45"/><circle cx="16.8" cy="10.6" r="1.45"/><circle cx="15.1" cy="16.2" r="1.45"/><circle cx="8.9" cy="16.2" r="1.45"/><circle cx="7.2" cy="10.6" r="1.45"/>',
+      regular10: '<rect x="5.5" y="6.5" width="13" height="8" rx="1.6"/><rect x="5.5" y="10.5" width="13" height="8" rx="1.6"/><path d="M8 13.5h5"/>',
+      regular25: '<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="5.6"/><path d="M12 9.4v3.2h2.3"/>',
+      regular50: '<path d="M7 15.5V10.2c0-2.4 1.6-4.2 4-4.2h.8"/><path d="M11.6 7.5h4.4c1.8 0 2.8 1.3 2.8 2.8V15.5"/><path d="M6 15.5h13.2"/><path d="M8 15.5v3M17.2 15.5v3"/>',
+      hkgAll: '<circle cx="12" cy="6.8" r="1.4"/><circle cx="16.5" cy="9.4" r="1.4"/><circle cx="16.5" cy="14.6" r="1.4"/><circle cx="12" cy="17.2" r="1.4"/><circle cx="7.5" cy="14.6" r="1.4"/><circle cx="7.5" cy="9.4" r="1.4"/>',
+      hkgOpen: '<path d="M8 20V5.5h7v14.5"/><path d="M15 5.5l4.5 2.2V20H15"/><circle cx="17.6" cy="13" r=".7" fill="currentColor" stroke="none"/>',
+      outport: '<path d="M3.8 16.8h16.4"/><path d="M5.5 16.8l5.2-7.2h2.3l1.6 3 4.2-1.1-1.2 2.6-4.2.5-1.7 3.4-1.3-2.6H5.5z"/>',
+      network: '<circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="5.2" r="1.5"/><circle cx="18.8" cy="12" r="1.5"/><circle cx="12" cy="18.8" r="1.5"/><circle cx="5.2" cy="12" r="1.5"/><path d="M12 7.2v2.8M15 12h2.8M12 14.2v2.8M9 12H6.2"/>',
+      collector: '<rect x="4.8" y="4.8" width="4.2" height="4.2" rx="0.9"/><rect x="9.9" y="4.8" width="4.2" height="4.2" rx="0.9"/><rect x="15" y="4.8" width="4.2" height="4.2" rx="0.9"/><rect x="4.8" y="9.9" width="4.2" height="4.2" rx="0.9"/><rect x="9.9" y="9.9" width="4.2" height="4.2" rx="0.9"/><rect x="15" y="9.9" width="4.2" height="4.2" rx="0.9"/><rect x="4.8" y="15" width="4.2" height="4.2" rx="0.9"/><rect x="9.9" y="15" width="4.2" height="4.2" rx="0.9"/><rect x="15" y="15" width="4.2" height="4.2" rx="0.9"/>',
+      jfk: '<path d="M4 18.5h16"/><path d="M6 18.5v-6.2h3.1V18.5"/><path d="M10.2 18.5V7.2h2l1.1-1.7 1.2 1.7v11.3"/><path d="M15.6 18.5v-5.4H19V18.5"/>',
+      runner: '<path d="M4 18h16"/><path d="M5 14v4M10 11v7M15 8v10"/><path d="M14.2 6.2 19 5.4 18.3 10"/>'
+    };
+    var body = paths[id] || '<circle cx="12" cy="12" r="7"/>';
+    return '<svg class="award-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
+  }
   function badgeDefs(uniqueMap, totalVisits, totalSpends) {
     var hkg = presets().filter(function (l) { return l.airport === "HKG"; });
     var hkgOpen = hkg.filter(function (l) { return l.status === "open"; });
@@ -1014,10 +1122,11 @@
     html += avg !== null
       ? tile(t("stats.avg"), formatMoney(avg, cur), t("stats.avgHint", { currency: cur }))
       : tile(t("stats.avg"), "—", t("stats.avgEmpty"));
-    html += tile(t("stats.mostLounge"), topL ? topL.name : t("stats.noRank"), topL ? String(topL.count) : "");
-    html += tile(t("stats.mostAirport"), topA ? topA.name : t("stats.noRank"), topA ? String(topA.count) : "");
-    html += tile(t("stats.first"), st.first ? formatDate(st.first.date) : "—", st.first ? loungeName(getLounge(st.first.loungeId)) : "");
-    html += tile(t("stats.last"), st.last ? formatDate(st.last.date) : "—", st.last ? loungeName(getLounge(st.last.loungeId)) : "");
+    var topLoungeDisp = topL ? mostLoungeDisplay(getLounge(topL.key)) : { title: t("stats.noRank"), subtitle: "" };
+    html += tile(t("stats.mostLounge"), topLoungeDisp.title, topLoungeDisp.subtitle, "lounge-main", topLoungeDisp.subtitle ? "room-line" : "");
+    html += tile(t("stats.mostAirport"), topA ? airportShortName(topA) : t("stats.noRank"), topA ? String(topA.count) : "", "one-line");
+    html += tile(t("stats.first"), st.first ? formatDateShort(st.first.date) : "—", st.first ? loungeName(getLounge(st.first.loungeId)) : "", "date-value");
+    html += tile(t("stats.last"), st.last ? formatDateShort(st.last.date) : "—", st.last ? loungeName(getLounge(st.last.loungeId)) : "", "date-value");
     html += tile(t("stats.streak"), t("stats.streakVal", { n: st.streak }));
     html += tile(t("stats.busiest"), st.busiest ? formatMonth(st.busiest) : "—", st.busiest ? String(st.monthCounts[st.busiest]) : "");
     html += "</div>";
@@ -1031,15 +1140,16 @@
     var badges = badgeDefs(allTimeUniqueIds(), state.visits.length, state.spends.length);
     html += '<div class="section-title">' + esc(t("stats.badges")) + '</div><div class="card badges">';
     badges.forEach(function (b) {
-      html += '<span class="award' + (b.earned ? " is-earned" : "") + (b.gold && b.earned ? " gold" : "") + '">' + esc(t("badge." + b.id)) + "</span>";
+      html += '<span class="award' + (b.earned ? " is-earned" : "") + (b.gold && b.earned ? " gold" : "") + '">' +
+        badgeIcon(b.id) + '<span class="award-label">' + esc(t("badge." + b.id)) + "</span></span>";
     });
     html += "</div></div>";
     root.innerHTML = html;
     root.dataset.year = selected;
   }
-  function tile(label, value, hint) {
-    return '<div class="stat-tile"><p class="label">' + esc(label) + '</p><p class="value">' + esc(value) + "</p>" +
-      (hint ? '<p class="hint">' + esc(hint) + "</p>" : "") + "</div>";
+  function tile(label, value, hint, valueClass, hintClass) {
+    return '<div class="stat-tile"><p class="label">' + esc(label) + '</p><p class="value' + (valueClass ? " " + esc(valueClass) : "") + '">' + esc(value) + "</p>" +
+      (hint ? '<p class="hint' + (hintClass ? " " + esc(hintClass) : "") + '">' + esc(hint) + "</p>" : "") + "</div>";
   }
   function barList(rows) {
     if (!rows.length) return '<p class="muted">' + esc(t("stats.noRank")) + "</p>";
@@ -1248,7 +1358,7 @@
   function onClick(e) {
     var tab = e.target.closest(".tab");
     if (tab) { setTab(tab.getAttribute("data-tab")); return; }
-    if (e.target.closest("#header-action")) {
+    if (e.target.closest("#fab-add")) {
       if (currentTab === "visits") openVisitSheet();
       if (currentTab === "cost") openSpendSheet();
       return;
@@ -1318,6 +1428,10 @@
     presets: presets,
     computeStats: function () { return computeStats("all"); },
     migrate: migrate,
-    formatMoney: function (a, c) { state = state || defaultState(); return formatMoney(a, c); }
+    formatMoney: function (a, c) { state = state || defaultState(); return formatMoney(a, c); },
+    badgeIcon: badgeIcon,
+    badgeDefs: function (u, v, s) { return badgeDefs(u || {}, v || 0, s || 0); },
+    groupByAirport: groupByAirport,
+    t: t
   };
 })();

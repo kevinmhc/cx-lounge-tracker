@@ -20,15 +20,24 @@
   --ok: #1b5c52;
   --shadow: 0 8px 28px rgba(14, 58, 52, 0.08);
   --tabbar-h: 49px;
-  --header-h: 108px;
   --radius: 14px;
   --radius-lg: 20px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
     "PingFang TC", "Noto Sans TC", "Hiragino Sans GB", "Helvetica Neue",
     system-ui, sans-serif;
-  --safe-top: env(safe-area-inset-top, 0px);
-  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Regular browser: a small min so content is not flush with the top.
+     Home-screen / standalone: env(safe-area-inset-top) covers the Dynamic Island
+     (≈59–62px on recent Pro models); fall back to 62px if env is missing. */
+  --safe-top: max(16px, env(safe-area-inset-top, 0px));
+  --safe-bottom: max(0px, env(safe-area-inset-bottom, 0px));
   color-scheme: light dark;
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  :root {
+    --safe-top: max(62px, env(safe-area-inset-top, 62px));
+    --safe-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -87,37 +96,6 @@ input, select, textarea {
   -webkit-appearance: none;
 }
 
-.nav-header {
-  flex: 0 0 auto;
-  padding: calc(var(--safe-top) + 10px) 20px 8px;
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  z-index: 5;
-}
-.nav-header-inner { max-width: 720px; margin: 0 auto; }
-.eyebrow {
-  margin: 0 0 2px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--green);
-}
-.nav-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 44px;
-}
-.nav-title-row h1 {
-  margin: 0;
-  font-size: 32px;
-  letter-spacing: -0.03em;
-  font-weight: 700;
-  line-height: 1.1;
-}
 .icon-btn {
   width: 36px;
   height: 36px;
@@ -137,15 +115,37 @@ input, select, textarea {
   background: var(--danger-bg);
   color: var(--danger);
 }
+.fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
+  z-index: 8;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(14, 58, 52, 0.28);
+}
+.fab svg { width: 24px; height: 24px; }
+.fab:active { transform: scale(0.96); }
+
 .hidden, [hidden] { display: none !important; }
 
 .view {
   flex: 1 1 auto;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: 8px 16px calc(var(--tabbar-h) + var(--safe-bottom) + 28px);
+  padding: var(--safe-top) 16px calc(var(--tabbar-h) + var(--safe-bottom) + 80px);
 }
-.view-inner { max-width: 720px; margin: 0 auto; }
+.view-inner { max-width: 720px; margin: 0 auto; padding-top: 8px; }
+.view-inner > .month-head:first-child,
+.view-inner > .hero-card:first-child,
+.view-inner > .stats-grid:first-child,
+.view-inner > .group:first-child,
+.view-inner > .section-title:first-child { margin-top: 0; }
 
 .tabbar {
   position: fixed;
@@ -363,9 +363,26 @@ input, select, textarea {
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
+.stat-tile .value.date-value,
+.stat-tile .value.one-line {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stat-tile .value.lounge-main {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .stat-tile .hint {
   margin: 6px 0 0;
   font-size: 12px;
+  color: var(--secondary);
+}
+.stat-tile .hint.room-line {
+  font-weight: 650;
   color: var(--secondary);
 }
 .stat-tile.wide { grid-column: 1 / -1; }
@@ -401,16 +418,31 @@ input, select, textarea {
 
 .badges { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 16px; }
 .award {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border-radius: 12px;
-  padding: 8px 10px;
+  padding: 7px 10px 7px 8px;
   background: var(--fill);
-  color: var(--secondary);
+  color: var(--tertiary);
   font-size: 12px;
   font-weight: 650;
+  max-width: 100%;
+}
+.award-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: block;
+}
+.award-label { min-width: 0; }
+.award:not(.is-earned) {
+  opacity: 0.72;
 }
 .award.is-earned {
   background: var(--green-soft);
   color: var(--green);
+  opacity: 1;
 }
 .award.is-earned.gold {
   background: var(--gold-soft);
@@ -439,6 +471,28 @@ input, select, textarea {
   font-size: 16px;
   text-align: right;
   min-width: 0;
+}
+.flight-input {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+.flight-input #visit-flight-code {
+  flex: 0 0 3.2em;
+  width: 3.2em;
+  text-align: right;
+  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+}
+.flight-input #visit-flight-num {
+  flex: 0 1 5.5em;
+  width: 5.5em;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
 }
 .field textarea {
   text-align: left;
@@ -584,7 +638,7 @@ input, select, textarea {
   line-height: 1.45;
 }
 .month-head {
-  margin: 18px 6px 6px;
+  margin: 12px 6px 6px;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -603,7 +657,7 @@ input, select, textarea {
 }
 
 @media (min-width: 720px) {
-  .tabbar, .nav-header { padding-left: calc(50vw - 360px + 16px); padding-right: calc(50vw - 360px + 16px); }
+  .tabbar { padding-left: calc(50vw - 360px + 16px); padding-right: calc(50vw - 360px + 16px); }
   .sheet { left: max(0px, calc(50vw - 400px)); right: max(0px, calc(50vw - 400px)); }
 }
 

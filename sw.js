@@ -1,5 +1,5 @@
 /* Basic offline cache for the static tracker. */
-var CACHE = "cx-lounge-tracker-v1";
+var CACHE = "cx-lounge-tracker-v2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -9,7 +9,8 @@ var ASSETS = [
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-180.png"
+  "./icon-180.png",
+  "./icon-512-maskable.png"
 ];
 
 self.addEventListener("install", function (event) {
