@@ -60,50 +60,28 @@
 }
 
 * { box-sizing: border-box; }
-/* No height cap: in standalone + black-translucent, 100dvh can be shorter than
-   the physical screen by about the status-bar inset, leaving a black webview
-   gap under the tab bar. Fill with min-height + a tab-bar-colored html bg, and
-   extend the tab bar's ::after below bottom: 0. */
+/* Body is the scroll container. No clipping height on html/body/#app — a short
+   100dvh/max() box plus overflow:hidden was clipping Settings and showing the
+   html background (tab-bar grey) as a full-width panel. */
 html {
   margin: 0;
   padding: 0;
-  /* Use the largest viewport metric so a short 100dvh (standalone +
-     black-translucent) cannot leave a black gap. Do not end with
-     -webkit-fill-available alone — it can override dvh and collapse the app. */
   min-height: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  min-height: 100lvh;
-  min-height: max(100%, 100vh, 100dvh, 100lvh);
-  background: var(--bg-elevated);
+  background: var(--bg);
   -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  min-height: 100lvh;
-  min-height: max(100%, 100vh, 100dvh, 100lvh);
   font-family: var(--font);
   background: var(--bg);
   color: var(--label);
   line-height: 1.35;
-  overflow: hidden;
 }
 
 #app {
   min-height: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  min-height: 100lvh;
-  min-height: max(100%, 100vh, 100dvh, 100lvh);
-  height: 100%;
-  height: max(100%, 100vh, 100dvh, 100lvh);
-  display: flex;
-  flex-direction: column;
-  overflow: visible;
 }
 
 button, input, select, textarea {
@@ -148,7 +126,7 @@ input, select, textarea {
   position: fixed;
   right: max(16px, env(safe-area-inset-right, 0px));
   bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px);
-  z-index: 8;
+  z-index: 11;
   width: 52px;
   height: 52px;
   border-radius: 50%;
@@ -164,11 +142,7 @@ input, select, textarea {
 .hidden, [hidden] { display: none !important; }
 
 .view {
-  flex: 1 1 0;
-  min-height: 0;
   width: 100%;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   padding: var(--content-top) 16px calc(var(--tabbar-h) + var(--safe-bottom));
 }
 .view-inner { max-width: 720px; margin: 0 auto; }
@@ -189,21 +163,20 @@ input, select, textarea {
   padding: 4px 8px var(--safe-bottom);
   min-height: calc(var(--tabbar-h) + var(--safe-bottom));
   box-sizing: border-box;
-  overflow: visible;
   background: var(--bg-elevated);
   backdrop-filter: saturate(180%) blur(22px);
   -webkit-backdrop-filter: saturate(180%) blur(22px);
   border-top: 0.5px solid var(--separator);
 }
-/* Paint past the layout bottom in case 100dvh/fixed is short of the physical edge. */
-.tabbar::after {
-  content: "";
-  position: absolute;
+/* Sits only behind the tab bar to cover a short-viewport strip. Never over content. */
+#tabbar-fill {
+  position: fixed;
   left: 0;
   right: 0;
-  top: 100%;
-  height: 120px;
+  bottom: 0;
+  height: calc(var(--safe-bottom) + 60px);
   background: var(--bg-elevated);
+  z-index: 9;
   pointer-events: none;
 }
 .tab {

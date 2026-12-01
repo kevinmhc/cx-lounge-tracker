@@ -565,6 +565,9 @@
     render();
     var active = document.querySelector(".view.is-active");
     if (active) active.scrollTop = 0;
+    window.scrollTo(0, 0);
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
   }
   function updateChrome() {
     document.documentElement.lang = isZh() ? "zh-Hant" : "en";
