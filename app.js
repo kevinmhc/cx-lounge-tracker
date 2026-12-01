@@ -5,7 +5,7 @@
   var STORAGE_KEY = "cx-lounge-tracker-v1";
   var APP_ID = "cx-lounge-tracker";
   var CURRENCIES = ["HKD", "USD", "JPY", "CNY", "GBP", "EUR", "CAD", "SGD", "THB", "TWD", "AUD"];
-  var TIERS = ["Silver", "Gold", "Diamond"];
+  var TIERS = ["Green", "Silver", "Gold", "Diamond"];
   var CABINS = ["First", "Business", "Premium Economy", "Economy", "Transit", "Other"];
 
   var I18N = {
@@ -44,8 +44,8 @@
       "cost.desc": "Description",
       "cost.amount": "Amount",
       "cost.currency": "Currency",
-      "cost.target": "Toward {tier} · {year}",
-      "cost.noTarget": "Set a target tier in Settings if you want a progress bar.",
+      "cost.target": "Target · {year}",
+      "cost.noTarget": "Set a target spend in Settings if you want a progress bar.",
       "cost.over": "Past your target — nicely done.",
       "cost.delete": "Delete entry",
       "cost.saved": "Spend saved",
@@ -79,8 +79,9 @@
       "settings.lang.en": "English",
       "settings.lang.zh": "繁體中文",
       "settings.currency": "Display currency",
-      "settings.tier": "Target status",
+      "settings.tier": "Current tier",
       "settings.none": "None",
+      "settings.spendGoal": "Spend target",
       "settings.targetYear": "Target year",
       "settings.targetSpend": "Target spend",
       "settings.targetSpendHint": "Optional. Same currency as display currency.",
@@ -175,8 +176,8 @@
     "cost.desc": "說明",
     "cost.amount": "金額",
     "cost.currency": "貨幣",
-    "cost.target": "目標 {tier} · {year}",
-    "cost.noTarget": "可在設定中選擇目標會籍，以顯示進度。",
+    "cost.target": "目標 · {year}",
+    "cost.noTarget": "可在設定中填寫目標金額，以顯示進度。",
     "cost.over": "已超過目標，做得好。",
     "cost.delete": "刪除此記錄",
     "cost.saved": "已儲存花費",
@@ -210,8 +211,9 @@
     "settings.lang.en": "English",
     "settings.lang.zh": "繁體中文",
     "settings.currency": "顯示貨幣",
-    "settings.tier": "目標會籍",
+    "settings.tier": "現時會籍級別",
     "settings.none": "未設定",
+    "settings.spendGoal": "花費目標",
     "settings.targetYear": "目標年份",
     "settings.targetSpend": "目標金額",
     "settings.targetSpendHint": "可選。以顯示貨幣計算。",
@@ -303,7 +305,7 @@
       customLounges: [],
       settings: {
         currency: "HKD",
-        targetTier: "",
+        currentTier: "",
         targetYear: new Date().getFullYear(),
         targetSpend: null,
         lang: preferLang()
@@ -314,10 +316,17 @@
     var raw;
     try { raw = localStorage.getItem(STORAGE_KEY); } catch (err) { raw = null; }
     var data = defaultState();
+    var persist = false;
     if (raw) {
-      try { data = migrate(JSON.parse(raw)); } catch (err) { data = defaultState(); }
+      try {
+        var parsed = JSON.parse(raw);
+        data = migrate(parsed);
+        var prev = (parsed && parsed.settings) || {};
+        if (prev.targetTier && !prev.currentTier) persist = true;
+      } catch (err) { data = defaultState(); }
     }
     state = data;
+    if (persist) save();
     return state;
   }
   function migrate(parsed) {
@@ -328,7 +337,9 @@
     base.customLounges = Array.isArray(parsed.customLounges) ? parsed.customLounges.map(normalizeCustom).filter(Boolean) : [];
     var s = parsed.settings || {};
     base.settings.currency = CURRENCIES.indexOf(s.currency) >= 0 ? s.currency : "HKD";
-    base.settings.targetTier = TIERS.indexOf(s.targetTier) >= 0 ? s.targetTier : "";
+    var incomingTier = s.currentTier;
+    if (incomingTier == null || incomingTier === "") incomingTier = s.targetTier;
+    base.settings.currentTier = TIERS.indexOf(incomingTier) >= 0 ? incomingTier : "";
     var y = parseInt(s.targetYear, 10);
     base.settings.targetYear = y >= 2000 && y <= 2100 ? y : new Date().getFullYear();
     var ts = s.targetSpend;
@@ -538,7 +549,7 @@
   }
   function tierName(tier) {
     if (!tier) return t("settings.none");
-    if (isZh()) return ({ Silver: "銀卡", Gold: "金卡", Diamond: "鑽石卡" })[tier] || tier;
+    if (isZh()) return ({ Green: "綠卡", Silver: "銀卡", Gold: "金卡", Diamond: "鑽石卡" })[tier] || tier;
     return tier;
   }
   function setTab(tab) {
@@ -720,7 +731,7 @@
       }
       map[key].lounges.push(l);
     });
-    var tier = (state && state.settings && state.settings.targetTier) || "";
+    var tier = (state && state.settings && state.settings.currentTier) || "";
     if (tier === "Silver" || tier === "Gold") {
       order.forEach(function (g) {
         g.lounges.sort(function (a, b) {
@@ -882,14 +893,13 @@
     var yearTotal = yearSum[cur] || 0;
     var allTotal = allSum[cur] || 0;
     var target = state.settings.targetSpend;
-    var tier = state.settings.targetTier;
     var pct = (target && target > 0) ? Math.min(100, Math.round((yearTotal / target) * 100)) : null;
     var hero = '<div class="hero-card"><p class="kicker">' + esc(t("cost.total")) + " · " + esc(year) + "</p>" +
       '<p class="big">' + esc(formatMoney(yearTotal, cur)) + "</p>" +
       '<p class="sub">' + esc(t("cost.allTime") + " · " + formatMoney(allTotal, cur)) + otherCurrencyNote(yearSum, cur) + "</p>";
-    if (tier || target) {
-      var label = t("cost.target", { tier: tier ? tierName(tier) : (isZh() ? "目標" : "Target"), year: year });
-      hero += '<p class="sub" style="margin-top:10px">' + esc(label) + (target ? " · " + esc(formatMoney(target, cur)) : "") + "</p>";
+    if (target) {
+      var label = t("cost.target", { year: year });
+      hero += '<p class="sub" style="margin-top:10px">' + esc(label) + " · " + esc(formatMoney(target, cur)) + "</p>";
       if (pct !== null) {
         hero += '<div class="progress" aria-label="' + pct + '%"><span style="width:' + pct + '%"></span></div>';
         hero += '<p class="sub" style="margin-top:8px">' + (yearTotal >= target ? esc(t("cost.over")) : esc(pct + "%")) + "</p>";
@@ -1222,9 +1232,10 @@
     html += '<div class="field"><span class="field-label">' + esc(t("settings.tier")) + '</span><select id="set-tier">';
     html += '<option value="">' + esc(t("settings.none")) + "</option>";
     TIERS.forEach(function (tier) {
-      html += '<option value="' + tier + '"' + (s.targetTier === tier ? " selected" : "") + ">" + esc(tierName(tier)) + "</option>";
+      html += '<option value="' + tier + '"' + (s.currentTier === tier ? " selected" : "") + ">" + esc(tierName(tier)) + "</option>";
     });
-    html += "</select></div>";
+    html += "</select></div></div>";
+    html += '<div class="section-title">' + esc(t("settings.spendGoal")) + '</div><div class="group">';
     html += '<div class="field"><span class="field-label">' + esc(t("settings.targetYear")) + '</span><input type="number" id="set-year" min="2000" max="2100" value="' + esc(s.targetYear) + '"></div>';
     html += '<div class="field"><span class="field-label">' + esc(t("settings.targetSpend")) + '</span><input type="number" id="set-target" min="0" step="1" inputmode="decimal" value="' + esc(s.targetSpend == null ? "" : s.targetSpend) + '"></div>';
     html += "</div><p class=\"foot-note\">" + esc(t("settings.targetSpendHint")) + "</p>";
@@ -1252,7 +1263,7 @@
     html += "</div>";
     root.innerHTML = html;
     root.querySelector("#set-currency").addEventListener("change", function (e) { state.settings.currency = e.target.value; save(); });
-    root.querySelector("#set-tier").addEventListener("change", function (e) { state.settings.targetTier = e.target.value; save(); });
+    root.querySelector("#set-tier").addEventListener("change", function (e) { state.settings.currentTier = e.target.value; save(); });
     root.querySelector("#set-year").addEventListener("change", function (e) {
       var y = parseInt(e.target.value, 10);
       if (y >= 2000 && y <= 2100) { state.settings.targetYear = y; save(); }
