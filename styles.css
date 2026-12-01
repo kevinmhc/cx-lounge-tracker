@@ -19,24 +19,25 @@
   --danger-bg: rgba(192, 57, 43, 0.1);
   --ok: #1b5c52;
   --shadow: 0 8px 28px rgba(14, 58, 52, 0.08);
-  --tabbar-h: 49px;
+  --tabbar-h: 53px; /* actual icon+label row (including the bar's 4px top padding); inset added separately */
   --radius: 14px;
   --radius-lg: 20px;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
     "PingFang TC", "Noto Sans TC", "Hiragino Sans GB", "Helvetica Neue",
     system-ui, sans-serif;
-  /* Regular browser: a small min so content is not flush with the top.
-     Home-screen / standalone: env(safe-area-inset-top) covers the Dynamic Island
-     (≈59–62px on recent Pro models); fall back to 62px if env is missing. */
-  --safe-top: max(16px, env(safe-area-inset-top, 0px));
-  --safe-bottom: max(0px, env(safe-area-inset-bottom, 0px));
+  /* Raw insets. Comfort offset lives in --content-top so it is not baked into the inset
+     (which would double-count if the UA already reserved the area). */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --content-top: calc(var(--safe-top) + 16px);
   color-scheme: light dark;
 }
 
+/* Fallbacks only when env() is unsupported. Do not max() a minimum onto a real inset. */
 @media (display-mode: standalone), (display-mode: fullscreen) {
   :root {
-    --safe-top: max(62px, env(safe-area-inset-top, 62px));
-    --safe-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+    --safe-top: env(safe-area-inset-top, 62px);
+    --safe-bottom: env(safe-area-inset-bottom, 34px);
   }
 }
 
@@ -59,15 +60,19 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; min-height: 100%; }
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  height: 100dvh;
+  background: var(--bg);
+}
 html { -webkit-text-size-adjust: 100%; }
 body {
   font-family: var(--font);
-  background: var(--bg);
   color: var(--label);
   line-height: 1.35;
   overflow: hidden;
-  height: 100dvh;
 }
 
 #app {
@@ -140,9 +145,9 @@ input, select, textarea {
   width: 100%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding: var(--safe-top) 16px calc(var(--tabbar-h) + var(--safe-bottom) + 80px);
+  padding: var(--content-top) 16px calc(var(--tabbar-h) + var(--safe-bottom));
 }
-.view-inner { max-width: 720px; margin: 0 auto; padding-top: 8px; }
+.view-inner { max-width: 720px; margin: 0 auto; }
 .view-inner > .month-head:first-child,
 .view-inner > .hero-card:first-child,
 .view-inner > .stats-grid:first-child,
@@ -159,7 +164,9 @@ input, select, textarea {
   gap: 0;
   padding: 4px 8px var(--safe-bottom);
   min-height: calc(var(--tabbar-h) + var(--safe-bottom));
-  background: color-mix(in srgb, var(--bg-elevated) 88%, transparent);
+  box-sizing: border-box;
+  /* Solid fill to the screen edge so the home-indicator padding is part of the bar, not a gap. */
+  background: var(--bg-elevated);
   backdrop-filter: saturate(180%) blur(22px);
   -webkit-backdrop-filter: saturate(180%) blur(22px);
   border-top: 0.5px solid var(--separator);
