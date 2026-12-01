@@ -143,7 +143,12 @@ input, select, textarea {
 
 .view {
   width: 100%;
-  padding: var(--content-top) 16px calc(var(--tabbar-h) + var(--safe-bottom));
+  padding: var(--content-top) 16px calc(var(--tabbar-h) + var(--safe-bottom) + 24px);
+}
+/* Extra room so the FAB (52px, 16px above the tab bar) does not cover the last card. */
+#view-visits,
+#view-cost {
+  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 16px + 52px + 24px);
 }
 .view-inner { max-width: 720px; margin: 0 auto; }
 .view-inner > .month-head:first-child,
