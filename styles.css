@@ -29,14 +29,14 @@
      (which would double-count if the UA already reserved the area). */
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --content-top: calc(var(--safe-top) + 16px);
+  --content-top: calc(var(--safe-top) + 28px);
   color-scheme: light dark;
 }
 
 /* Fallbacks only when env() is unsupported. Do not max() a minimum onto a real inset. */
 @media (display-mode: standalone), (display-mode: fullscreen) {
   :root {
-    --safe-top: env(safe-area-inset-top, 62px);
+    --safe-top: env(safe-area-inset-top, 59px);
     --safe-bottom: env(safe-area-inset-bottom, 34px);
   }
 }
@@ -60,20 +60,26 @@
 }
 
 * { box-sizing: border-box; }
-/* Body is the scroll container. No clipping height on html/body/#app — a short
-   100dvh/max() box plus overflow:hidden was clipping Settings and showing the
-   html background (tab-bar grey) as a full-width panel. */
+/* Body is the scroll container. No clipping height / overflow:hidden on
+   html/body/#app — that caused the mid-page grey slab (html's tab-bar colour
+   showing through clipped content). html is painted --bg-elevated so that, in
+   iOS standalone + black-translucent, the off-viewport strip below a short
+   layout viewport matches the tab bar instead of showing black. body/#app stay
+   --bg and cover the layout viewport so the elevated html colour never appears
+   behind the page content. */
 html {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: var(--bg);
+  background: var(--bg-elevated);
   -webkit-text-size-adjust: 100%;
 }
 body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  min-height: 100lvh;
+  min-height: calc(100vh + env(safe-area-inset-top, 0px));
   font-family: var(--font);
   background: var(--bg);
   color: var(--label);
@@ -82,6 +88,9 @@ body {
 
 #app {
   min-height: 100%;
+  min-height: 100lvh;
+  min-height: calc(100vh + env(safe-area-inset-top, 0px));
+  background: var(--bg);
 }
 
 button, input, select, textarea {
@@ -173,13 +182,16 @@ input, select, textarea {
   -webkit-backdrop-filter: saturate(180%) blur(22px);
   border-top: 0.5px solid var(--separator);
 }
-/* Sits only behind the tab bar to cover a short-viewport strip. Never over content. */
+/* Sits behind the tab bar and extends below the layout viewport by --safe-top
+   (the usual iOS shortfall) so the strip is tab-bar coloured even if html
+   overflow is not painted. Top edge stays just above the tab bar, never over
+   scrolling content. pointer-events: none. Tab bar itself stays bottom: 0. */
 #tabbar-fill {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: calc(var(--safe-bottom) + 60px);
+  bottom: calc(-1 * var(--safe-top));
+  height: calc(var(--safe-bottom) + 60px + var(--safe-top));
   background: var(--bg-elevated);
   z-index: 9;
   pointer-events: none;
