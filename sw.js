@@ -1,6 +1,6 @@
 /* Network-first for HTML/JS/CSS so a deploy is not stuck behind a stale cache.
    Icons stay cache-first. skipWaiting + clients.claim; old caches are dropped. */
-var CACHE = "cx-lounge-tracker-v8";
+var CACHE = "cx-lounge-tracker-v11";
 var ASSETS = [
   "./",
   "./index.html",

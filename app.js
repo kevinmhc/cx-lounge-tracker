@@ -33,6 +33,17 @@
       "visits.deleted": "Visit deleted",
       "visits.search": "Search lounges or airports",
       "visits.custom": "Add a custom lounge",
+      "visits.showMonth": "Show whole month",
+      "visits.emptyDay.title": "No visits on this day",
+      "visits.emptyDay.body": "Log a visit, or view the whole month.",
+      "visits.emptyMonth.title": "No visits this month",
+      "visits.emptyMonth.body": "Swipe the calendar for another month, or log a visit.",
+      "visits.emptyToday.title": "No visits today",
+      "visits.emptyToday.body": "Log a visit, or view the whole month.",
+      "visits.calPrev": "Previous month",
+      "visits.calNext": "Next month",
+      "visits.jumpToday": "Jump to today",
+      "visits.deletedUndo": "Deleted",
       "cost.title": "Status cost",
       "cost.empty.title": "No spend logged",
       "cost.empty.body": "Track what you spend to run or keep Cathay status. This is your cost, not official status points.",
@@ -103,6 +114,8 @@
       "settings.deleteCustom": "Remove this custom lounge? Visits logged against it will be kept, but the lounge name may show as unknown if you delete it.",
       "common.cancel": "Cancel",
       "common.save": "Save",
+      "common.delete": "Delete",
+      "common.undo": "Undo",
       "common.required": "Choose a lounge and date first.",
       "common.amountRequired": "Enter a description and a valid amount.",
       "class.First": "First",
@@ -165,6 +178,17 @@
     "visits.deleted": "已刪除到訪",
     "visits.search": "搜尋貴賓室或機場",
     "visits.custom": "新增自訂貴賓室",
+    "visits.showMonth": "顯示整個月份",
+    "visits.emptyDay.title": "這天沒有到訪記錄",
+    "visits.emptyDay.body": "可以記錄一筆到訪，或查看整個月份。",
+    "visits.emptyMonth.title": "這個月沒有到訪記錄",
+    "visits.emptyMonth.body": "可滑動月曆查看其他月份，或記錄一筆到訪。",
+    "visits.emptyToday.title": "今天尚未有到訪",
+    "visits.emptyToday.body": "可以記錄今天的到訪，或查看整個月份。",
+    "visits.calPrev": "上個月",
+    "visits.calNext": "下個月",
+    "visits.jumpToday": "跳到今天",
+    "visits.deletedUndo": "已刪除",
     "cost.title": "會籍花費",
     "cost.empty.title": "尚未有花費記錄",
     "cost.empty.body": "記下你為了跑或保持國泰會籍而花的錢。此處是你的成本，不是官方積分。",
@@ -235,6 +259,8 @@
     "settings.deleteCustom": "移除這個自訂貴賓室？已記下的到訪會保留，但刪除後名稱可能顯示為未知。",
     "common.cancel": "取消",
     "common.save": "儲存",
+    "common.delete": "刪除",
+    "common.undo": "復原",
     "common.required": "請先選擇貴賓室和日期。",
     "common.amountRequired": "請填寫說明及有效金額。",
     "class.First": "頭等",
@@ -275,6 +301,11 @@
   var state = null;
   var currentTab = "visits";
   var sheetStack = [];
+  var calCursor = "";
+  var selectedYmd = "";
+  var swipeOpen = null;
+  var undoTimer = 0;
+  var suppressClick = false;
 
   function lang() {
     return (state && state.settings && state.settings.lang) === "zh-Hant" ? "zh-Hant" : "en";
@@ -600,35 +631,215 @@
       return b.date.localeCompare(a.date);
     });
   }
-  function renderVisits() {
-    var root = document.getElementById("view-visits");
-    var list = visitsSorted();
-    if (!list.length) {
-      root.innerHTML = '<div class="view-inner">' + emptyState(t("visits.empty.title"), t("visits.empty.body"), t("visits.empty.cta"), "add-visit") + "</div>";
-      return;
+  function ensureCalState() {
+    if (calCursor) return;
+    var today = todayYmd();
+    calCursor = today.slice(0, 7);
+    selectedYmd = today;
+  }
+  function weekStart() {
+    /* zh-Hant (HK): Sunday. en follows en-GB: Monday. */
+    return isZh() ? 0 : 1;
+  }
+  function weekdayLabels() {
+    var src = isZh()
+      ? ["日", "一", "二", "三", "四", "五", "六"]
+      : ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+    var start = weekStart();
+    var out = [];
+    for (var i = 0; i < 7; i++) out.push(src[(start + i) % 7]);
+    return out;
+  }
+  function ymdFromDate(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function shiftYm(ym, delta) {
+    var p = String(ym || "").split("-");
+    var d = new Date(Number(p[0]), Number(p[1]) - 1 + delta, 1);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+  }
+  function monthCells(ym) {
+    var p = String(ym || "").split("-");
+    var year = Number(p[0]);
+    var month = Number(p[1]) - 1;
+    var first = new Date(year, month, 1);
+    var lead = (first.getDay() - weekStart() + 7) % 7;
+    var start = new Date(year, month, 1 - lead);
+    var cells = [];
+    for (var i = 0; i < 42; i++) {
+      var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      cells.push({
+        ymd: ymdFromDate(d),
+        day: d.getDate(),
+        other: d.getMonth() !== month
+      });
     }
-    var html = '<div class="view-inner">';
-    var lastMonth = "";
-    var open = false;
-    list.forEach(function (v) {
-      var ym = String(v.date || "").slice(0, 7);
-      if (ym !== lastMonth) {
-        if (open) html += "</div>";
-        html += '<div class="month-head">' + esc(formatMonth(ym)) + '</div><div class="group">';
-        lastMonth = ym;
-        open = true;
-      }
-      var l = getLounge(v.loungeId);
-      var bits = [formatDate(v.date), v.flightNo].filter(Boolean).join(" · ");
-      var where = l ? (l.airport + " · " + cityName(l)) : "";
-      html += '<button type="button" class="row" data-edit-visit="' + esc(v.id) + '">' +
+    return cells;
+  }
+  function visitCounts() {
+    var map = {};
+    (state.visits || []).forEach(function (v) {
+      if (v && v.date) map[v.date] = (map[v.date] || 0) + 1;
+    });
+    return map;
+  }
+  function chevronLeft() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg>';
+  }
+  function chevronRight() {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  }
+  function visitRowHtml(v) {
+    var l = getLounge(v.loungeId);
+    var bits = [formatDate(v.date), v.flightNo].filter(Boolean).join(" · ");
+    var where = l ? (l.airport + " · " + cityName(l)) : "";
+    return '<div class="swipe-row" data-swipe="visit:' + esc(v.id) + '">' +
+      '<button type="button" class="swipe-delete" data-delete-visit="' + esc(v.id) + '">' + esc(t("common.delete")) + "</button>" +
+      '<button type="button" class="row swipe-front" data-edit-visit="' + esc(v.id) + '">' +
         '<div class="row-main"><p class="row-title">' + esc(loungeName(l)) + "</p>" +
         '<p class="row-sub">' + esc(where + (bits ? " · " + bits : "")) + "</p></div>" +
-        (l ? classBadge(l.class) : "") + chevron() + "</button>";
+        (l ? classBadge(l.class) : "") + chevron() + "</button></div>";
+  }
+  function visitAirportKey(v) {
+    var l = getLounge(v.loungeId);
+    return l && l.airport ? l.airport : "?";
+  }
+  function visitAirportLabel(v) {
+    var l = getLounge(v.loungeId);
+    if (!l || !l.airport) return "—";
+    var city = cityName(l);
+    return city ? (l.airport + " · " + city) : l.airport;
+  }
+  /* Groups already date-sorted visits by airport. Groups ordered by newest visit first. */
+  function groupVisitsByAirport(list) {
+    var order = [];
+    var map = {};
+    list.forEach(function (v) {
+      var key = visitAirportKey(v);
+      if (!map[key]) {
+        map[key] = { key: key, label: visitAirportLabel(v), visits: [] };
+        order.push(map[key]);
+      }
+      map[key].visits.push(v);
     });
-    if (open) html += "</div>";
+    order.forEach(function (g) {
+      g.visits.sort(function (a, b) {
+        if (a.date === b.date) return (b.createdAt || "").localeCompare(a.createdAt || "");
+        return b.date.localeCompare(a.date);
+      });
+    });
+    order.sort(function (a, b) {
+      var av = a.visits[0];
+      var bv = b.visits[0];
+      if (av.date !== bv.date) return bv.date.localeCompare(av.date);
+      return (bv.createdAt || "").localeCompare(av.createdAt || "") || a.key.localeCompare(b.key);
+    });
+    return order;
+  }
+  function visitGroupsHtml(list) {
+    var html = "";
+    groupVisitsByAirport(list).forEach(function (g) {
+      html += '<div class="airport-head"><span class="airport-head-label">' + esc(g.label) +
+        '</span><span class="airport-head-count">' + g.visits.length + "</span></div>";
+      html += '<div class="group">';
+      g.visits.forEach(function (v) { html += visitRowHtml(v); });
+      html += "</div>";
+    });
+    return html;
+  }
+  function renderVisits() {
+    ensureCalState();
+    var root = document.getElementById("view-visits");
+    var today = todayYmd();
+    var counts = visitCounts();
+    var all = visitsSorted();
+    var html = '<div class="view-inner visits-layout">';
+    html += '<div class="cal-wrap" id="cal-wrap">';
+    html += '<div class="cal-head">';
+    html += '<button type="button" class="cal-nav" data-cal-nav="-1" aria-label="' + esc(t("visits.calPrev")) + '">' + chevronLeft() + "</button>";
+    html += '<button type="button" class="cal-title" data-cal-today aria-label="' + esc(t("visits.jumpToday")) + '">' + esc(formatMonth(calCursor)) + "</button>";
+    html += '<button type="button" class="cal-nav" data-cal-nav="1" aria-label="' + esc(t("visits.calNext")) + '">' + chevronRight() + "</button>";
     html += "</div>";
+    html += '<div class="cal-weekdays" aria-hidden="true">';
+    weekdayLabels().forEach(function (lab) { html += "<span>" + esc(lab) + "</span>"; });
+    html += "</div>";
+    html += '<div class="cal-grid" role="grid" aria-labelledby="cal-wrap">';
+    monthCells(calCursor).forEach(function (cell) {
+      var n = counts[cell.ymd] || 0;
+      var cls = "cal-day";
+      if (cell.other) cls += " is-other";
+      if (cell.ymd === today) cls += " is-today";
+      if (selectedYmd && cell.ymd === selectedYmd) cls += " is-selected";
+      if (n) cls += " has-visits";
+      var label = formatDate(cell.ymd) + (n ? (" · " + n) : "");
+      html += '<button type="button" class="' + cls + '" data-cal-day="' + esc(cell.ymd) + '" aria-label="' + esc(label) + '"' +
+        (cell.ymd === selectedYmd ? ' aria-pressed="true"' : "") + ">";
+      html += '<span class="cal-num">' + cell.day + "</span>";
+      html += '<span class="cal-dots">';
+      if (n === 1) html += "<i></i>";
+      else if (n >= 2) html += "<i></i><i></i>";
+      html += "</span></button>";
+    });
+    html += "</div></div>";
+
+    var filtered;
+    var headTitle;
+    var showMonthBtn = false;
+    var emptyTitle;
+    var emptyBody;
+    if (selectedYmd) {
+      filtered = all.filter(function (v) { return v.date === selectedYmd; });
+      headTitle = formatDate(selectedYmd);
+      showMonthBtn = true;
+      var isToday = selectedYmd === today;
+      emptyTitle = isToday ? t("visits.emptyToday.title") : t("visits.emptyDay.title");
+      emptyBody = isToday ? t("visits.emptyToday.body") : t("visits.emptyDay.body");
+    } else {
+      filtered = all.filter(function (v) { return String(v.date || "").slice(0, 7) === calCursor; });
+      headTitle = formatMonth(calCursor);
+      emptyTitle = t("visits.emptyMonth.title");
+      emptyBody = t("visits.emptyMonth.body");
+    }
+
+    html += '<div class="visits-detail">';
+    html += '<div class="detail-head">';
+    html += '<p class="detail-title">' + esc(headTitle) + "</p>";
+    if (showMonthBtn) {
+      html += '<button type="button" class="text-link" data-cal-show-month>' + esc(t("visits.showMonth")) + "</button>";
+    }
+    html += "</div>";
+    if (!filtered.length) {
+      html += emptyState(emptyTitle, emptyBody, t("visits.empty.cta"), "add-visit");
+      if (showMonthBtn) {
+        html += '<button type="button" class="cta secondary block month-fallback" data-cal-show-month>' + esc(t("visits.showMonth")) + "</button>";
+      }
+    } else {
+      html += visitGroupsHtml(filtered);
+    }
+    html += "</div></div>";
     root.innerHTML = html;
+    bindCalendarSwipe(root.querySelector("#cal-wrap"));
+    bindSwipeRows(root);
+  }
+  function goCalToday() {
+    var today = todayYmd();
+    calCursor = today.slice(0, 7);
+    selectedYmd = today;
+    renderVisits();
+  }
+  function shiftCalendar(delta) {
+    calCursor = shiftYm(calCursor, delta);
+    selectedYmd = null;
+    renderVisits();
+  }
+  function toggleCalDay(ymd) {
+    if (selectedYmd === ymd) {
+      selectedYmd = null;
+    } else {
+      selectedYmd = ymd;
+      calCursor = ymd.slice(0, 7);
+    }
+    renderVisits();
   }
   function emptyState(title, body, cta, action) {
     return '<div class="card empty"><div class="empty-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V7.6c0-.4.2-.8.6-1l7-3.4c.3-.1.6-.1.8 0l7 3.4c.4.2.6.6.6 1V19"/><path d="M4 19h16"/><path d="M8 19v-6h8v6"/></svg></div>' +
@@ -640,7 +851,7 @@
     return '<div class="field"><span class="field-label">' + esc(label) + "</span>" + control + "</div>";
   }
   function openVisitSheet(existing) {
-    var v = existing || { id: "", loungeId: "", date: todayYmd(), flightNo: "", cabin: "", notes: "" };
+    var v = existing || { id: "", loungeId: "", date: selectedYmd || todayYmd(), flightNo: "", cabin: "", notes: "" };
     var l = getLounge(v.loungeId);
     var fl = parseFlightNo(v.flightNo);
     var body = '<div class="group form-group">' +
@@ -917,13 +1128,16 @@
     } else {
       html += '<div class="section-title">' + esc(t("entries")) + '</div><div class="group">';
       all.forEach(function (s) {
-        html += '<button type="button" class="row" data-edit-spend="' + esc(s.id) + '"><div class="row-main"><p class="row-title">' + esc(s.description || "—") + '</p><p class="row-sub">' +
-          esc(formatDate(s.date)) + '</p></div><div class="row-meta">' + esc(formatMoney(s.amount, s.currency)) + "</div>" + chevron() + "</button>";
+        html += '<div class="swipe-row" data-swipe="spend:' + esc(s.id) + '">' +
+          '<button type="button" class="swipe-delete" data-delete-spend="' + esc(s.id) + '">' + esc(t("common.delete")) + "</button>" +
+          '<button type="button" class="row swipe-front" data-edit-spend="' + esc(s.id) + '"><div class="row-main"><p class="row-title">' + esc(s.description || "—") + '</p><p class="row-sub">' +
+          esc(formatDate(s.date)) + '</p></div><div class="row-meta">' + esc(formatMoney(s.amount, s.currency)) + "</div>" + chevron() + "</button></div>";
       });
       html += "</div>";
     }
     html += "</div>";
     root.innerHTML = html;
+    bindSwipeRows(root);
   }
   function openSpendSheet(existing) {
     var s = existing || { id: "", date: todayYmd(), description: "", amount: "", currency: state.settings.currency };
@@ -1361,6 +1575,189 @@
     handle.backdrop.remove();
     handle.sheet.remove();
   }
+  var DELETE_WIDTH = 88;
+  function closeAllSwipes() {
+    document.querySelectorAll(".swipe-row.is-open .swipe-front, .swipe-row.is-swiping .swipe-front").forEach(function (front) {
+      front.style.transform = "";
+      front.style.transition = "";
+    });
+    document.querySelectorAll(".swipe-row.is-open, .swipe-row.is-swiping").forEach(function (row) {
+      row.classList.remove("is-open");
+      row.classList.remove("is-swiping");
+    });
+    swipeOpen = null;
+  }
+  function bindCalendarSwipe(wrap) {
+    if (!wrap) return;
+    var startX = 0, startY = 0, axis = null, tracking = false;
+    wrap.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      tracking = true;
+      axis = null;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+    wrap.addEventListener("pointermove", function (e) {
+      if (!tracking) return;
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+      if (!axis) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        axis = Math.abs(dx) > Math.abs(dy) * 1.1 ? "h" : "v";
+      }
+      if (axis === "h") {
+        e.preventDefault();
+        suppressClick = true;
+      }
+    }, { passive: false });
+    function endCal(e) {
+      if (!tracking) return;
+      tracking = false;
+      var dx = e.clientX - startX;
+      if (axis === "h" && Math.abs(dx) > 50) {
+        shiftCalendar(dx < 0 ? 1 : -1);
+      }
+      setTimeout(function () { suppressClick = false; }, 0);
+    }
+    wrap.addEventListener("pointerup", endCal);
+    wrap.addEventListener("pointercancel", function () { tracking = false; axis = null; });
+  }
+  function bindSwipeRows(root) {
+    if (!root) return;
+    root.querySelectorAll(".swipe-row").forEach(function (row) {
+      var front = row.querySelector(".swipe-front");
+      if (!front) return;
+      var startX = 0, startY = 0, axis = null, tracking = false, lastX = 0, opened = false, pid = 0;
+      function currentOpen() {
+        return row.classList.contains("is-open");
+      }
+      function snap(open, instantaneous) {
+        front.style.transition = instantaneous ? "none" : "transform 0.22s ease";
+        if (open) {
+          if (swipeOpen && swipeOpen !== row) closeAllSwipes();
+          row.classList.add("is-open");
+          row.classList.remove("is-swiping");
+          front.style.transform = "translateX(-" + DELETE_WIDTH + "px)";
+          swipeOpen = row;
+        } else {
+          row.classList.remove("is-open");
+          row.classList.remove("is-swiping");
+          front.style.transform = "translateX(0)";
+          if (swipeOpen === row) swipeOpen = null;
+        }
+      }
+      front.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        tracking = true;
+        axis = null;
+        opened = currentOpen();
+        startX = e.clientX;
+        startY = e.clientY;
+        lastX = opened ? -DELETE_WIDTH : 0;
+        pid = e.pointerId;
+      });
+      front.addEventListener("pointermove", function (e) {
+        if (!tracking) return;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        if (!axis) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          axis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "h" : "v";
+          if (axis === "h") {
+            try { front.setPointerCapture(pid); } catch (err) {}
+            if (swipeOpen && swipeOpen !== row) closeAllSwipes();
+            row.classList.add("is-swiping");
+            front.style.transition = "none";
+          }
+        }
+        if (axis !== "h") return;
+        e.preventDefault();
+        suppressClick = true;
+        var base = opened ? -DELETE_WIDTH : 0;
+        var x = base + dx;
+        if (x > 0) x = x * 0.2;
+        if (x < -DELETE_WIDTH) x = -DELETE_WIDTH + (x + DELETE_WIDTH) * 0.35;
+        lastX = x;
+        front.style.transform = "translateX(" + x + "px)";
+      }, { passive: false });
+      function endSwipe(e) {
+        if (!tracking) return;
+        tracking = false;
+        if (axis !== "h") {
+          row.classList.remove("is-swiping");
+          setTimeout(function () { suppressClick = false; }, 0);
+          return;
+        }
+        var dx = e.clientX - startX;
+        var width = row.getBoundingClientRect().width || 360;
+        var abs = Math.abs(lastX);
+        /* Full swipe past ~55% of the row (or 160px) deletes. */
+        if (lastX < -Math.min(width * 0.55, 200) && lastX < -DELETE_WIDTH - 24) {
+          var visitId = row.getAttribute("data-swipe") || "";
+          if (visitId.indexOf("visit:") === 0) deleteVisitWithUndo(visitId.slice(6));
+          else if (visitId.indexOf("spend:") === 0) deleteSpendWithUndo(visitId.slice(6));
+          return;
+        }
+        snap(lastX < -DELETE_WIDTH * 0.45 || (opened && dx < 20));
+        setTimeout(function () { suppressClick = false; }, 0);
+      }
+      front.addEventListener("pointerup", endSwipe);
+      front.addEventListener("pointercancel", function () {
+        if (!tracking) return;
+        tracking = false;
+        snap(currentOpen());
+        row.classList.remove("is-swiping");
+      });
+    });
+  }
+  function deleteVisitWithUndo(id) {
+    var rec = state.visits.find(function (x) { return x.id === id; });
+    if (!rec) return;
+    state.visits = state.visits.filter(function (x) { return x.id !== id; });
+    save();
+    closeAllSwipes();
+    render();
+    showUndoToast(t("visits.deletedUndo"), function () {
+      state.visits.push(rec);
+      save();
+      render();
+    });
+  }
+  function deleteSpendWithUndo(id) {
+    var rec = state.spends.find(function (x) { return x.id === id; });
+    if (!rec) return;
+    state.spends = state.spends.filter(function (x) { return x.id !== id; });
+    save();
+    closeAllSwipes();
+    render();
+    showUndoToast(t("visits.deletedUndo"), function () {
+      state.spends.push(rec);
+      save();
+      render();
+    });
+  }
+  function showUndoToast(message, onUndo) {
+    var root = document.getElementById("toast-root");
+    if (!root) return;
+    root.innerHTML = "";
+    if (undoTimer) clearTimeout(undoTimer);
+    var el = document.createElement("div");
+    el.className = "toast toast-action";
+    el.innerHTML = "<span>" + esc(message) + '</span><span class="toast-dot" aria-hidden="true">·</span><button type="button" class="toast-undo">' + esc(t("common.undo")) + "</button>";
+    root.appendChild(el);
+    function dismiss() {
+      el.remove();
+      undoTimer = 0;
+    }
+    el.querySelector(".toast-undo").addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (undoTimer) clearTimeout(undoTimer);
+      dismiss();
+      if (onUndo) onUndo();
+    });
+    undoTimer = setTimeout(dismiss, 5000);
+  }
   function toast(msg) {
     var root = document.getElementById("toast-root");
     var el = document.createElement("div");
@@ -1370,6 +1767,50 @@
     setTimeout(function () { el.remove(); }, 2600);
   }
   function onClick(e) {
+    if (suppressClick) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    var delV = e.target.closest("[data-delete-visit]");
+    if (delV) {
+      e.preventDefault();
+      deleteVisitWithUndo(delV.getAttribute("data-delete-visit"));
+      return;
+    }
+    var delS = e.target.closest("[data-delete-spend]");
+    if (delS) {
+      e.preventDefault();
+      deleteSpendWithUndo(delS.getAttribute("data-delete-spend"));
+      return;
+    }
+    var nav = e.target.closest("[data-cal-nav]");
+    if (nav) {
+      shiftCalendar(Number(nav.getAttribute("data-cal-nav")));
+      return;
+    }
+    if (e.target.closest("[data-cal-today]")) { goCalToday(); return; }
+    if (e.target.closest("[data-cal-show-month]")) {
+      selectedYmd = null;
+      renderVisits();
+      return;
+    }
+    var dayBtn = e.target.closest("[data-cal-day]");
+    if (dayBtn) {
+      toggleCalDay(dayBtn.getAttribute("data-cal-day"));
+      return;
+    }
+    /* Tapping an already-open swipe row (not Delete) closes it instead of editing. */
+    var openRow = e.target.closest(".swipe-row.is-open");
+    if (openRow && !e.target.closest(".swipe-delete")) {
+      closeAllSwipes();
+      return;
+    }
+    if (swipeOpen && !e.target.closest(".swipe-row.is-open") && !e.target.closest(".swipe-delete")) {
+      closeAllSwipes();
+      /* Fall through so a clean tap on another control still works, except another row
+         is allowed to open edit below. */
+    }
     var tab = e.target.closest(".tab");
     if (tab) { setTab(tab.getAttribute("data-tab")); return; }
     if (e.target.closest("#fab-add")) {
@@ -1422,6 +1863,9 @@
   function init() {
     load();
     document.getElementById("app").addEventListener("click", onClick);
+    window.addEventListener("scroll", function () {
+      if (swipeOpen) closeAllSwipes();
+    }, { passive: true });
     document.addEventListener("change", function (e) {
       if (e.target && e.target.id === "import-file") {
         importJsonFile(e.target.files && e.target.files[0]);
