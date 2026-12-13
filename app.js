@@ -2829,49 +2829,60 @@
     return flyingDNA(st,data)+perspective(st,rows)+habits(st,data)+secondHome(st)+costTrend(st)+milestones(st)+recap;
   }
   // Draw directly into the export canvas so the preview and shared PNG agree.
+  const wrappedPalette = {
+    jade: "#00645f", deep: "#004f4c", ivory: "#faf9f5",
+    secondary: "#416762", champagne: "#c3a371"
+  };
   function drawWrappedSky(ctx, airport) {
-    const jade = "#123d35";
+    const {jade, deep, ivory, champagne} = wrappedPalette;
     ctx.save();
-    ctx.fillStyle = "#f5f0e4";
+    ctx.fillStyle = ivory;
     ctx.fillRect(0, 0, 1080, 1920);
-    ctx.fillStyle = "#e4bd78";
+    ctx.fillStyle = "#efdfbf";
     ctx.beginPath();
-    ctx.arc(840, 465, 158, 0, 2*Math.PI);
+    ctx.arc(844, 493, 127, 0, 2*Math.PI);
     ctx.fill();
-    ctx.strokeStyle = "#bc945a";
+
+    // A single fine flight path above the distant ridges.
+    ctx.strokeStyle = champagne;
     ctx.lineWidth = 3;
-    ctx.setLineDash([12,13]);
-    ctx.stroke(new Path2D("M-15 585Q455 446 650 340T895 190"));
-    ctx.setLineDash([]);
+    ctx.stroke(new Path2D("M-10 493C388 435 793 465 922 170"));
     ctx.save();
-    ctx.translate(915,169);
-    ctx.rotate(.85);
+    ctx.translate(936,140);
+    ctx.rotate(.42);
+    ctx.scale(.74,.74);
     ctx.fillStyle = jade;
     ctx.fill(new Path2D("M-6 -16Q0 -87 6 -16L7 -9L55 21V30L7 15L6 43L20 55V61L0 55L-20 61V55L-6 43L-7 15L-55 30V21L-7 -9Z"));
     ctx.restore();
-    // Layered ridgelines and the same destination artwork used in Passport.
-    const layers = [
-      ["#c6d2c1","M0 499L126 433 206 468 260 449 488 548 616 505 750 561 940 469 1080 506V800H0Z"],
-      ["#85a99b","M0 531L142 507 236 541 329 510 563 578 743 514 811 535 1080 439V800H0Z"],
-      ["#41796c","M0 538L202 585 327 553 471 624 695 574 870 603 1080 529V800H0Z"],
-      ["#20594f","M0 613Q210 565 523 670Q839 657 1080 565V800H0Z"],
-      [jade,"M0 676Q194 613 498 701Q806 624 1080 667V1920H0Z"]
+
+    const ridges = [
+      ["#dce9e3","M0 463Q92 406 180 451T383 483Q490 443 581 481T799 513Q917 495 1080 403V744H0Z"],
+      ["#b8d6ce","M0 546Q121 512 197 482T389 515Q529 586 709 530T907 499Q1021 534 1080 506V744H0Z"],
+      ["#83b7ad","M0 493Q84 498 205 563T439 570Q533 527 642 578T859 559Q960 502 1080 494V744H0Z"],
+      ["#408e86","M0 627Q153 519 334 602T722 592Q802 560 925 595T1080 573V744H0Z"],
+      [jade,"M0 592C214 570 281 713 578 654S881 565 1080 659V744H0Z"]
     ];
-    for (const [color, path] of layers) {
+    for (const [color,path] of ridges) {
       ctx.fillStyle = color;
       ctx.fill(new Path2D(path));
     }
-    if (Object.hasOwn(skylines, airport)) {
-      const [shape, detail] = skylines[airport];
+    if (Object.hasOwn(skylines,airport)) {
+      const [shape,detail] = skylines[airport];
       ctx.save();
-      ctx.translate(60, 382);
-      ctx.scale(6,6);
-      ctx.strokeStyle = jade;
+      ctx.translate(100,418);
+      ctx.scale(5.5,5.5);
+      ctx.fillStyle = ctx.strokeStyle = deep;
       ctx.lineJoin = "round";
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.1;
       ctx.fill(new Path2D(shape));
       ctx.stroke(new Path2D(detail));
       ctx.restore();
+    }
+    ctx.fillStyle = deep;
+    ctx.fill(new Path2D("M0 664Q150 696 375 685T735 688Q890 698 1080 639V1130H0Z"));
+    ctx.fillStyle = "#ffffff35";
+    for (const [x,y,w] of [[28,718,237],[305,718,78],[112,737,208],[825,711,125],[748,729,277],[846,747,87]]) {
+      ctx.fillRect(x,y,w,2);
     }
     ctx.restore();
   }
@@ -2893,60 +2904,60 @@
         by("finance").parentElement.hidden = !showCost;
         let file,drawVersion=0;
         function draw() {
-          const lines = [], jade = "#123d35", gold = "#ecd19d", ivory = "#fffaf0";
+          const lines = [];
+          const {jade, deep, ivory, secondary, champagne} = wrappedPalette;
           const personal = by("personal").checked && top;
           const financial = showCost && by("finance").checked;
           const lounge = personal ? getLounge(top.key) : null;
           drawWrappedSky(ctx, lounge?.airport);
-          function write(text, x, y, size, color, maxWidth, weight=550, font="system-ui") {
+          const font = isZh()
+            ? '"PingFang TC", "PingFang HK", "Noto Sans CJK HK", "Noto Sans CJK TC", system-ui, sans-serif'
+            : '"Helvetica Neue", "Helvetica", "Arial", system-ui, sans-serif';
+          function write(text, x, y, size, color, maxWidth, weight=400) {
             ctx.fillStyle = color;
-            // Keep the year, numeric totals and airport codes in their original faces.
-            if (isZh() && /\p{Script=Han}/u.test(text)) {
-              font = '"Songti TC", "Noto Serif CJK HK", "Noto Serif CJK TC", "PMingLiU", serif';
-              weight = Math.max(600, weight);
-            }
             ctx.font = weight+" "+size+"px "+font;
             lines.push(String(text));
             ctx.fillText(text, x, y, maxWidth);
           }
-          function divider(y) {
-            ctx.fillStyle = "#618379";
-            ctx.fillRect(80,y,920,2);
-          }
           ctx.textAlign = "left";
-          write(L("Lounge Wrapped"), 76, 158, 78, jade, 739, 650);
-          write(insightYear, 68, 360, 241, jade, 526, 400, "Georgia, serif");
+          write(insightYear, 77, 180, 123, jade, 600, 300);
+          write(L("Lounge Wrapped"), 78, 294, 94, deep, 750, 500);
           ctx.textAlign = "center";
-          write(st.total, 540, 972, 324, ivory, 902, 550);
-          write(L("Lounge visits"), 540, 1060, 60, gold, 900);
-          const offset = personal ? 0 : 160;
-          divider(1130 + offset/2);
+          write(st.total, 540, 965, 288, ivory, 920, 300);
+          write(L("Lounge visits"), 540, 1058, 59, ivory, 920);
+          const offset = personal ? 0 : 104;
           const metrics = [
             [st.uniqueCount, L("Lounges")],
             [knownAirports(st).length, L("Airports")],
             [newly(st), copy("New lounges","新收藏")]
           ];
           metrics.forEach(([value,label], i) => {
-            const x = 208 + i*332;
-            write(value, x, 1253 + offset, personal ? 94 : 122, ivory, 285, 600);
-            write(label, x, 1318 + offset, 44, gold, 283, 500);
+            const x = 210+i*330;
+            write(value, x, 1282+offset, personal ? 104 : 118, jade, 275, 300);
+            write(label, x, 1351+offset, 44, secondary, 291);
+            if (i<2) {
+              ctx.fillStyle = "#cbdad5";
+              ctx.fillRect(x+164,1211+offset,2,135);
+            }
           });
-          divider(1380 + offset);
           if (personal) {
             const gap = financial ? 0 : 44;
             const tied = st.loungeRank[1]?.count === top.count;
             const label = tied ? copy("Joint most visited","並列到訪最多") : L("Most visited");
-            write(label+"  ·  "+percent(top.count,st.total), 540, 1462 + gap, 41, gold, 920);
-            write(rankingLabel(lounge), 540, 1556 + gap, 78, ivory, 920, 650);
+            ctx.fillStyle = champagne;
+            ctx.fillRect(482,1405+gap/2,116,4);
+            write(label+"  ·  "+percent(top.count,st.total), 540, 1480+gap, 42, secondary, 920);
+            write(rankingLabel(lounge), 540, 1570+gap, 78, deep, 920, 500);
             const awards = earned.filter(b => b.id !== "runner" || financial).reverse().slice(0,2);
-            write(awards.map(b=>t("badge."+b.id)).join("   ·   "), 540, 1634 + gap*1.5, 40, gold, 922, 500);
+            write(awards.map(b=>t("badge."+b.id)).join("   ·   "), 540, 1640+gap*1.5, 40, secondary, 930);
           }
           if (financial) {
-            write(cycleLabel(cycle.id),540,1704,36,ivory,910,500);
-            write(cash(cycle,result.average)+copy(" / visit · full cycle","／次 · 完整會籍週期"),540,1762,44,ivory,930);
+            write(cycleLabel(cycle.id),540,1712,36,secondary,910);
+            write(cash(cycle,result.average)+copy(" / visit · full cycle","／次 · 完整會籍週期"),540,1772,44,deep,930,500);
           }
-          divider(1810);
-          write(t("app.name"),540,1876,38,gold,920,500);
+          ctx.fillStyle = "#cbdad5";
+          ctx.fillRect(80,1820,920,2);
+          write(t("app.name"),540,1881,36,jade,920,500);
           canvas.setAttribute("role","img");
           canvas.setAttribute("aria-label",lines.join(" · "));
           const revision=++drawVersion;file = null;

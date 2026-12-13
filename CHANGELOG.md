@@ -97,3 +97,9 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Updated the [Traditional Chinese poster](tests/previews/zh-wrapped.png) to prefer local Songti TC with Traditional Chinese serif fallbacks. The year, standalone numbers and airport codes keep their existing fonts.
 - All 14 Node cases and the Chromium and WebKit browser suites passed. WebKit exported 1080 × 1920 PNGs with synthetic data in default, financial and private modes. The English default PNG matched the prior export byte for byte. The Linux sample uses a fallback font. Exact iPhone rendering remains subject to installed fonts and device testing.
+
+### Lounge Wrapped visual trial · shell v28
+
+- Updated only the annual poster preview and export. The original local artwork uses layered jade hills, a warm white field for the figures and a champagne flight path. No airline logos, downloadable fonts or external services were added.
+- The [Traditional Chinese poster](tests/previews/zh-wrapped.png) prefers PingFang TC and the [English poster](tests/previews/wrapped.png) prefers Helvetica Neue. Synthetic WebKit samples use available system fallbacks. Exact type rendering on a physical iPhone still needs review.
+- Both Node suites passed (14 cases). Chromium and WebKit passed tests/browser.py including font selection, privacy toggles, PNG download, offline persistence and worker update. Chromium passed the selected axe checks. Verified 1080 × 1920 WebKit downloads in both languages for default, financial and hidden personal details.
