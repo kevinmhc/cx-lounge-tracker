@@ -1,0 +1,32 @@
+# CX Lounge Tracker v2.0 — Master implementation specification
+Approved 2026-12-13 by Kevin · kevinmhc/cx-lounge-tracker · https://kevinmhc.github.io/cx-lounge-tracker/
+
+## 1–2 Mission and collaboration
+Ship one personal-first aviation companion release. Simple by default, powerful when needed. Combine rapid visit tracking, collection exploration and membership acquisition economics. Audit the entire repository, storage, backups and offline behaviour before implementation. Record the regression baseline in CHANGELOG.md. Follow AGENTS.md. GitHub is authoritative without recurring handovers.
+
+## 3–4 Quiet Aviation Luxury
+Deep jade #123D35, green #1B5C52, champagne #C4A36A, ivory #F3F1EC, white surfaces, text #163F39 and #66736C adjusted for AA contrast. System sans hierarchy, tabular finances, 4/8px rhythm, 16–20px mobile margins, 12–16px radii, generous compact spacing, outline icons and 44px controls. Respect safe areas, keyboards and reduced motion. Avoid decorative clutter, excessive capitals, gradients, glass, gold borders and shadows. Complete light and dark themes. Five persistent bottom tabs in order Visits (landing), Passport, Cost, Insights and Settings. Preserve view state.
+
+## 5 Visits
+Compact header, jade current-year visits, unique lounges, airports and progress, primary Log a Lounge Visit, remembered Timeline/Calendar selector and history. Reverse monthly timeline shows date, airport, name, category and optional flight. View/edit/delete. Require only lounge and local date defaulting today. Prioritise recent and favourite choices, searchable airport groups and custom entries. Optional flight, cabin, notes, rating and advanced attribution. Aim for five seconds on repeat visits. Confirm saves, prevent double submissions and permit distinct same-day visits.
+
+## 6 Passport
+Show unique collected, percentage, compact stamps, All/Visited/To Explore, airport and network filters. Detail name, airport, operator, category, status, first/latest, lifetime count, favourite, source and optional food, ambience, shower and overall ratings. Ignore missing ratings. Lifetime includes discontinued IDs. Active completion divides distinct visited open members by known open members of selected network. Explain exclusion of closed, temporarily unavailable and future entries. Preserve Cathay default identities and references. Keep custom collections independent. Never invent facts or imply worldwide coverage.
+
+## 7 Membership economics
+Show gross acquisition cost, eligible visits, average, validity/expiry, target, additional visits and next average. Allocate acquisition cost only, without implying admission price, budget or complete ROI. Average C/n, undefined shown as —. Distinguish missing from free. Require C ≥ 0 and target T > 0. Need max(0,ceil(C/T) − n). Separate qualification dates from user-defined utilisation dates. Store programme, tier, currency and transactions. Select and compare historical cycles. Review overlaps, renewals, upgrades and legacy assignments explicitly. Retain original annual targets separately. Preserve original currency and amount, accept confirmed equivalent or dated rate. Flag pending conversions and incomplete totals. Never assume FX.
+Responsive accessible inverse curve with current, target, required count, future milestones and numerical alternative. Adjustable estimated remaining visits through expiry, projected count and average. Never mutate actuals or encourage extra spending.
+
+## 8 Modes
+Essential defaults to one membership and all visits within validity without entitlement, cabin or incremental prompts. Optional Advanced supports multiple programmes, default method and membership, single primary attribution, confirmed guest access and user-entered incremental status cost. Methods include airline membership, cabin entitlement, credit card, lounge programme, paid, guest invitation, other and unknown. Keep historical unknowns unchanged. Explain all-visit, attributed and beneficiary denominators. Preserve data through switches.
+
+## 9–10 Insights and Lounge Wrapped
+Filter dates and membership. Prioritise totals, unique lounges, airports, new collections, monthly bars, favourites, rankings, comparable elapsed year comparisons, utilisation trends and existing achievements. No invented metrics. Annual local preview and 1080 × 1920 PNG with totals, top lounge, new lounges, achievements and optional average. Hide personal fields on request and exclude financial data by default. Native share when supported plus download. Handle sparse and empty years.
+
+## 11–14 Settings, architecture, compatibility and PWA
+Appearance (system/light/dark), mode, memberships, collection, reporting currency, backup/restore, last successful export, optional reminder and app info. Preserve customisation. Replaceable branding, localisable copy and money, airline-independent data. Keep name, no cloud sync or third-party branding. Commercialisation, branding, pricing, licensing and launch require separate approval.
+Release blocker: preserve all keys, preferences, records and backups. Deterministic idempotent version migration with exportable local original, validation and recoverable failure. Validate legacy imports and preview replacement or merge. Require consent and round-trip fidelity. Same URL and origin. Offline launch after caching, offline CRUD, reliable persistence, atomic compatible shell updates, no interrupted forms or storage clearing. Responsive desktop/mobile and iPhone Home Screen. No required external calls.
+
+## 15–17 Acceptance and release
+Automate synthetic migration, import/export, invalid input, repeat migration, mode preservation and baseline checks. HKD 12000 / 28 gives 428.57, next 413.79, target 250 requires 48 (+20), forecast +18 gives 46 and 260.87. Cover zero, missing, invalid, FX, overlap and attribution. Check unique, closed, custom and unknown collections. Test 320/375/390/430, tablet and desktop for overflow, charts, touch, focus, dark contrast, safe areas, rapid entry, empty/edit/delete, PNG and motion. Exercise offline persistence, update and migration. Use WebKit or iPhone where available.
+Codex commits implementation, docs, tests, fixtures, rendered previews where possible and PR with executed results, limitations and rollback. Draft if incomplete. Return URL and outstanding issues. Independent ChatGPT product/design/code QA then Kevin device UAT and explicit approval before merge, release or deployment.

@@ -1,0 +1,2 @@
+# 2.0 · Unreleased
+Baseline fb6a82d uses cx-lounge-tracker-v1 with version, visits, spends, customLounges and settings, raw or wrapped as app/exportedAt/data. Check calendar navigation, grouped history, flight input, search and custom creation, swipe deletion and undo, cost CRUD and separate currency totals, annual spend target, year rankings, monthly bars, badges, tier, English and Traditional Chinese, backup, restore and reset. The standalone relative-scope PWA uses network-first shell v11 and four local icons.
