@@ -32,6 +32,11 @@ with sync_playwright() as pw:
  p.evaluate('navigator.serviceWorker.ready')
  p.reload()
  def click(sel):p.locator(sel).first.click()
+ def check_navigation():
+  icons=p.locator('.tab-icon svg').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().x+12)')
+  gaps=[right-left for left,right in zip(icons,icons[1:])]
+  assert len(icons)==5 and max(gaps)-min(gaps)<0.1,icons
+  assert p.locator('.tab').evaluate_all('els=>els.every(e=>e.offsetWidth>=44 && e.offsetHeight>=44)')
  def tab(name):click('.tab[data-tab="'+name+'"]')
  def act(name):click('[data-do="'+name+'"]:visible')
  def save():click('[data-sheet-save]')
@@ -110,6 +115,9 @@ with sync_playwright() as pw:
  assert p.locator('#cost-analysis').evaluate('el=>el.open')
  click('#cost-analysis summary')
  tab('passport')
+ click('.stamp[data-arg="jfk-t6"]')
+ assert p.locator('.sheet .pair').filter(has_text='Status').locator('strong').inner_text()=='Open'
+ click('[data-sheet-close]')
  for key,label in [('bkk-cx','BKK'),('yvr-cx','YVR'),('sfo-cx','SFO'),('hkg-wing-first','Wing - First'),('hkg-pier-business','Pier - Business'),('lhr-first','LHR - First'),('lhr-business','LHR - Business')]:
   assert p.inner_text(f'.stamp[data-arg="{key}"] .stamp-label')==label
  assert p.locator('.stamp.ink').count()==1 and p.locator('.stamp:not(.ink)').count()>0
@@ -192,6 +200,7 @@ with sync_playwright() as pw:
  p.select_option('#theme','Light')
  for w in [320,375,390,430,768,1280]:
   p.set_viewport_size({'width':w,'height':812})
+  check_navigation()
   for t in ['visits','passport','cost','stats','settings']:
    tab(t)
    assert not errors,errors
@@ -201,6 +210,7 @@ with sync_playwright() as pw:
  click('[data-set-lang="zh-Hant"]')
  for w in [320,375,390,430,768,1280]:
   p.set_viewport_size({'width':w,'height':812})
+  check_navigation()
   for t,title in zip(['visits','passport','cost','stats','settings'],['年度旅程','貴賓室護照','每次到訪平均成本','年度貴賓室回顧','記錄模式']):
    tab(t)
    assert title in p.inner_text('#view-'+t),(t,p.inner_text('#view-'+t),errors)
@@ -290,7 +300,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"34"','"35"'))
+ worker.write_text(worker.read_text().replace('"35"','"36"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -299,7 +309,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v35')&&!keys.includes('cx-lounge-tracker-v34'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v36')&&!keys.includes('cx-lounge-tracker-v35'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

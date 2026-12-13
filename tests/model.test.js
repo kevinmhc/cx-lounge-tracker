@@ -107,12 +107,13 @@ test("preset coverage excludes custom, closed, future and unknown", () => {
     "hkg-wing-first",
     "hkg-wing-first",
     "hkg-wing-business",
+    "jfk-t6",
     "personal",
     "unknown",
   ].map((loungeId) => ({ loungeId }));
   assert.deepEqual(collection(visits, global.CX_PRESET_LOUNGES), {
-    total: 17,
-    count: 1,
-    lifetime: 4,
+    total: 18,
+    count: 2,
+    lifetime: 5,
   });
 });

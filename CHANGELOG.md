@@ -134,3 +134,9 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Show optional flight details below Date in Add and Edit. Notes and ratings stay collapsed. Calendar opens to the whole month, with day selection still available.
 - Both Node suites and Chromium and WebKit browser checks passed, including flight persistence, day filtering, re-entering Calendar and reloading with Calendar selected.
+
+### Navigation and JFK · shell v35
+
+- Give all five tabs equal width. At 390px in WebKit the icon centres are 74.8px apart.
+- Mark JFK T6 Open at Kevin’s request, bringing the active collection to 18. The earlier source does not independently confirm opening.
+- Node, Chromium and WebKit suites passed, including bilingual spacing and touch targets across six widths and JFK detail status. Physical iPhone verification remains with Kevin.
