@@ -249,12 +249,12 @@
     "settings.clear": "清除所有資料",
     "settings.about": "關於",
     "settings.aboutBody": "本頁只預設國泰自行營運的貴賓室。你的到訪、花費及備註只儲存在這個瀏覽器（localStorage），不會上傳。換機前請匯出 JSON 備份。應用本身不會要求或儲存護照、會籍或信用卡資料。",
-    "settings.presetCount": "已預設 {n} 間官方國泰貴賓室，包括暫時關閉的，以及尚未開幕的紐約 JFK 6 號航廈貴賓室（截至 2026 年 12 月 1 日官方仍寫即將開放）。",
+    "settings.presetCount": "已預設 {n} 間官方國泰貴賓室，包括已關閉的，以及尚未開幕的紐約 JFK 6 號航廈貴賓室（截至 2026 年 12 月 1 日官方仍寫即將開放）。",
     "settings.exported": "已下載備份",
     "settings.imported": "已還原備份",
     "settings.importBad": "這個檔案不像本應用的備份。",
     "settings.cleared": "已清除所有資料",
-    "settings.clearConfirm": "刪除此裝置上所有到訪、花費及自訂貴賓室？若沒有備份，將無法還原。",
+    "settings.clearConfirm": "重設所有記錄、會籍及偏好設定嗎？還原副本及原有 v1 資料會保留。",
     "settings.importConfirm": "要用備份取代此裝置上的所有資料嗎？",
     "settings.deleteCustom": "移除這個自訂貴賓室？已記下的到訪會保留，但刪除後名稱可能顯示為未知。",
     "common.cancel": "取消",
@@ -269,10 +269,10 @@
     "cabin.First": "頭等",
     "cabin.Business": "商務",
     "cabin.Premium Economy": "特選經濟",
-    "cabin.Economy": "經濟（會籍）",
+    "cabin.Economy": "經濟艙",
     "cabin.Transit": "過境",
     "cabin.Other": "其他",
-    "status.closed": "暫時關閉",
+    "status.closed": "已關閉",
     "status.opening-soon": "即將開放",
     "badge.firstSip": "初訪",
     "badge.regular5": "常客 · 5 次",
@@ -307,6 +307,156 @@
   var undoTimer = 0;
   var suppressClick = false;
 
+  const zhV2 = {
+    "Visits": "到訪次數",
+    "Lounges": "貴賓室",
+    "Airports": "機場",
+    "New": "新收藏",
+    "Your journey": "年度旅程",
+    "Cathay": "國泰",
+    "Personal": "個人",
+    "＋  Log a Lounge Visit": "＋  記錄到訪",
+    "Timeline": "時間軸",
+    "Calendar": "月曆",
+    "Consider exporting a backup in Settings.": "建議到「設定」匯出備份。",
+    "Your first visit will appear here.": "首次到訪記錄將顯示於此。",
+    "Flight, notes & ratings": "航班、備註及評分",
+    "Access": "進入方式",
+    "Recent & favourites": "最近到訪及最愛",
+    "Access method": "進入方式",
+    "Unknown": "未知",
+    "Airline membership": "航空公司會籍",
+    "Cabin entitlement": "機艙等級權益",
+    "Credit card": "信用卡",
+    "Lounge membership programme": "貴賓室會籍",
+    "Paid access": "付費入場",
+    "Guest invitation": "受邀賓客",
+    "Other": "其他",
+    "Unknown / other": "未知／其他",
+    "Guests": "同行賓客人數",
+    "Membership provided guest access": "同行賓客使用此會籍入場",
+    "Cabin": "機艙等級",
+    "overall": "整體體驗",
+    "food": "餐飲",
+    "ambience": "環境",
+    "shower": "淋浴設施",
+    "Collection": "收藏系列",
+    "Lounge Passport": "貴賓室護照",
+    "Active network completion": "開放中貴賓室收藏進度",
+    "Only known open lounges in this collection count toward completion. Closed, unavailable and future lounges are excluded. Lifetime includes all recorded IDs.": "進度只計算此系列已知開放中的貴賓室，不包括已關閉、暫停開放及尚未開幕的地點。歷來收藏包括所有曾到訪的貴賓室。",
+    "Airport": "機場",
+    "All airports": "所有機場",
+    "All": "全部",
+    "Visited": "已到訪",
+    "To Explore": "待探索",
+    "No matching lounges": "沒有符合條件的貴賓室",
+    "Add personal lounge": "新增個人貴賓室",
+    "Operator": "營運商",
+    "Personal collection name": "個人收藏系列名稱",
+    "Category": "類別",
+    "Status": "營運狀態",
+    "open": "開放中",
+    "closed": "已關閉",
+    "temporarily unavailable": "暫停開放",
+    "opening-soon": "即將開幕",
+    "First visit": "首次到訪",
+    "Latest visit": "最近到訪",
+    "Lifetime visits": "歷來到訪次數",
+    "Remove favourite": "從最愛移除",
+    "Mark favourite": "加入最愛",
+    "Personal entry": "個人記錄",
+    "Cathay sources · 1 Dec 2026": "國泰資料來源 · 2026 年 12 月 1 日",
+    "Membership": "會籍",
+    "Programme": "會籍計劃",
+    "Tier or name": "級別或名稱",
+    "Qualification start · optional": "資格累積開始日（選填）",
+    "Qualification end · optional": "資格累積結束日（選填）",
+    "Valid from": "生效日期",
+    "Expiry": "到期日期",
+    "Reporting currency": "報表貨幣",
+    "Target per visit": "每次目標成本",
+    "Incremental status cost": "取得會籍的額外成本",
+    "Keep the original currency or add a cycle": "請保留原有貨幣或新增會籍週期",
+    "Check programme, dates, costs and positive target": "請檢查會籍、日期及成本。目標必須大於零。",
+    "Reassign visits outside these dates first": "請先重新分配有效期以外的到訪記錄",
+    "Overlapping visits will be excluded until assigned. Continue?": "重疊期間的到訪須先指定會籍才會計算。繼續嗎？",
+    "Status cost": "會籍成本",
+    "＋ Add membership": "＋ 新增會籍",
+    "Add membership": "新增會籍",
+    "Edit membership": "編輯會籍",
+    "Add a membership to allocate acquisition costs across lounge visits. Select an existing transaction to assign it.": "新增會籍後，即可按到訪次數分攤取得會籍的成本。選擇現有交易即可指定會籍。",
+    "Average cost per lounge visit": "每次到訪平均成本",
+    "Gross acquisition cost": "取得會籍總成本",
+    "No entries": "尚無記錄",
+    "Eligible visits": "合資格到訪次數",
+    "After next visit": "下次到訪後的平均成本",
+    "Additional visits needed": "尚需到訪次數",
+    "Total needed": "所需總次數",
+    "Acquisition cost allocation only. Excludes admission fees and wider membership benefits.": "只反映取得會籍的成本分攤，並非實際入場費或整體會籍回報。",
+    "Counts visits explicitly assigned to this cycle via airline, card or lounge membership. Confirmed guests count only for beneficiary cost.": "只計算已指定此週期並透過航空會籍、信用卡或貴賓室會籍入場的記錄。已確認的賓客只計入每名受惠者成本。",
+    "Counts visits within validity except those assigned elsewhere or awaiting overlap review.": "計算有效期內所有到訪，已指定其他會籍或尚待確認的重疊記錄除外。",
+    "All visits": "所有到訪",
+    "Attributed": "會籍到訪",
+    "Beneficiaries": "受惠人次",
+    "Review attribution": "確認到訪所屬會籍",
+    "Cost dilution": "平均成本變化",
+    "Expiry estimate": "到期預測",
+    "Expected additional visits": "預計額外到訪次數",
+    "Projected visits": "預計總次數",
+    "Estimated final average": "預計最終平均成本",
+    "Cycle comparison": "會籍週期比較",
+    "＋ Add acquisition cost": "＋ 新增會籍成本",
+    "Annual spend · legacy target": "年度開支及原有目標",
+    "Unassigned": "未分配",
+    "Check conversion and membership": "請檢查換算金額及所屬會籍",
+    "Enter a whole visit count": "請輸入非負整數次數",
+    "Outside assigned membership. Clear the assignment?": "日期不在所屬會籍有效期內。清除會籍分配嗎？",
+    "Choose a membership valid on this date": "請選擇當日有效的會籍",
+    "Guests must be a non-negative whole number": "賓客人數必須是非負整數",
+    "Insights": "洞察",
+    "Year": "年份",
+    "all": "所有年份",
+    "Visit highlights": "到訪摘要",
+    "Favourites": "最愛",
+    "Membership utilisation · full cycles": "會籍使用情況（完整週期）",
+    "Lounge Wrapped": "年度貴賓室回顧",
+    "Show top lounge and awards": "顯示最常到訪的貴賓室及成就",
+    "Include selected cycle average": "顯示所選會籍週期的平均成本",
+    "Download PNG": "下載 PNG 圖片",
+    "Share image": "分享圖片",
+    "Lounge visits": "到訪次數",
+    "Most visited": "最常到訪",
+    "Download available": "可下載圖片",
+    "Export original v1": "匯出原有 v1 資料",
+    "Export pre-restore copy": "匯出還原前的副本",
+    "Export current raw data": "匯出目前原始資料",
+    "Settings": "設定",
+    "Appearance": "外觀",
+    "System": "跟隨系統",
+    "Light": "淺色",
+    "Dark": "深色",
+    "Tracking": "記錄模式",
+    "Essential": "基本",
+    "Advanced": "進階",
+    "Default access": "預設進入方式",
+    "No default": "不設預設會籍",
+    "Manage memberships": "管理會籍",
+    "Backup & restore": "備份及還原",
+    "Last confirmed export": "上次確認匯出日期",
+    "Monthly reminder": "每月提醒",
+    "Off": "關閉",
+    "On": "開啟",
+    "Preferences · v2.0": "偏好設定 · v2.0",
+    "Did the backup finish downloading?": "備份已完成下載嗎？",
+    "Replace all data and settings? Visits / custom lounges / costs / memberships": "取代所有資料及設定嗎？到訪／自訂貴賓室／成本／會籍"
+  };
+  function L(key) {
+    return isZh() && Object.hasOwn(zhV2,key) ? zhV2[key] : key;
+  }
+  function collectionLabel(name="Cathay"){
+    if(name.startsWith("Personal · "))return L("Personal")+name.slice(8);
+    return L(name);
+  }
   function lang() {
     return (state && state.settings && state.settings.lang) === "zh-Hant" ? "zh-Hant" : "en";
   }
@@ -364,7 +514,7 @@
       snapshot=raw
     }catch(error){
       if(snapshot)state=JSON.parse(snapshot)
-      alert("Save failed. Check storage or reload to see changes in another window. "+error.message)
+      alert(isZh()?"無法儲存。請檢查儲存空間，或重新載入以查看其他視窗的變更。":"Save failed. Check storage or reload to see changes in another window. "+error.message)
       throw error
     }
   }
@@ -523,7 +673,7 @@
   function statusBadge(l) {
     if (!l || l.status === "open") return "";
     var kind = l.status === "closed" ? "badge-closed" : "badge-soon";
-    return '<span class="badge ' + kind + '">' + esc(t("status." + l.status)) + "</span>";
+    return '<span class="badge ' + kind + '">' + esc(l.status==="temporarily unavailable"?L(l.status):t("status."+l.status)) + "</span>";
   }
   function chevron() {
     return '<span class="chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>';
@@ -556,6 +706,7 @@
   function updateChrome() {
     document.documentElement.lang = isZh() ? "zh-Hant" : "en";
     document.title = t("app.name");
+    document.querySelector(".tabbar").setAttribute("aria-label",isZh()?"主選單":"Main");
     document.querySelectorAll(".tab").forEach(function (btn) {
       var label = btn.querySelector(".tab-label");
       if(btn.dataset.tab===currentTab)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current")
@@ -721,20 +872,20 @@
         }
         html+=visitRowHtml(v)
       }
-      root.innerHTML=html+(month?"</div>":'<p class="hint">Your first visit will appear here.</p>')+"</div>"
+      root.innerHTML=html+(month?"</div>":'<p class="hint">' + L("Your first visit will appear here.") + '</p>')+"</div>"
       bindSwipeRows(root)
       return
     }
     html += '<div class="cal-wrap" id="cal-wrap">';
     html += '<div class="cal-head">';
     html += '<button type="button" class="cal-nav" data-cal-nav="-1" aria-label="' + esc(t("visits.calPrev")) + '">' + chevronLeft() + "</button>";
-    html += '<button type="button" class="cal-title" data-cal-today aria-label="' + esc(t("visits.jumpToday")) + '">' + esc(formatMonth(calCursor)) + "</button>";
+    html += '<button type="button" class="cal-title" data-cal-today aria-label="' + esc(formatMonth(calCursor)+" · "+t("visits.jumpToday")) + '">' + esc(formatMonth(calCursor)) + "</button>";
     html += '<button type="button" class="cal-nav" data-cal-nav="1" aria-label="' + esc(t("visits.calNext")) + '">' + chevronRight() + "</button>";
     html += "</div>";
     html += '<div class="cal-weekdays" aria-hidden="true">';
     weekdayLabels().forEach(function (lab) { html += "<span>" + esc(lab) + "</span>"; });
     html += "</div>";
-    html += '<div class="cal-grid" role="grid" aria-labelledby="cal-wrap">';
+    html += '<div class="cal-grid" role="group" aria-label="' + esc(formatMonth(calCursor)) + '">';
     monthCells(calCursor).forEach(function (cell) {
       var n = counts[cell.ymd] || 0;
       var cls = "cal-day";
@@ -829,7 +980,7 @@
       fieldRow(t("visits.lounge"), '<button type="button" class="picker-btn' + (l ? "" : " placeholder") + '" id="pick-lounge-btn">' +
         esc(l ? loungeName(l) + " · " + l.airport : t("visits.pickLounge")) + "</button>") +
       fieldRow(t("visits.date"), '<input type="date" id="visit-date" value="' + esc(v.date) + '" required>') +
-      '<details class="optional" '+(existing||state.settings.advanced?"open":"")+'><summary>Flight, notes & ratings'+(state.settings.advanced?" · Access":"")+'</summary>'+
+      '<details class="optional" '+(existing||state.settings.advanced?"open":"")+'><summary>'+L("Flight, notes & ratings")+' '+(state.settings.advanced?(isZh()?" · 進入方式":" · Access"):"")+'</summary>'+
       visitOptions(v)+fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
       '<div class="field stacked"><label for="visit-notes">' + esc(t("visits.notes")) + '</label><textarea id="visit-notes" maxlength="500">' + esc(v.notes) + "</textarea></div></details>" +
       "</div>";
@@ -890,10 +1041,10 @@
           updatedAt: nowIso()
         };
         if(rec.cycle&&!state.cycles.some(c=>c.id===rec.cycle&&Tracker.covers(c,rec))){
-          if(!state.settings.advanced&&confirm("Outside assigned membership. Clear the assignment?"))rec.cycle=""
-          else {toast("Choose a membership valid on this date");return false}
+          if(!state.settings.advanced&&confirm(L("Outside assigned membership. Clear the assignment?")))rec.cycle=""
+          else {toast(L("Choose a membership valid on this date"));return false}
         }
-        if(rec.guests!=null&&(!Number.isSafeInteger(rec.guests)||rec.guests<0)){toast("Guests must be a non-negative whole number");return false}
+        if(rec.guests!=null&&(!Number.isSafeInteger(rec.guests)||rec.guests<0)){toast(L("Guests must be a non-negative whole number"));return false}
         if (existing) state.visits = state.visits.map(function (x) { return x.id === rec.id ? rec : x; });
         else state.visits.push(rec);
         save();
@@ -954,7 +1105,7 @@
       return tokens.every(function (tok) { return blob.indexOf(tok) >= 0; });
     });
     var html = '<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg><input type="search" id="lounge-q" placeholder="' + esc(t("visits.search")) + '" value="' + esc(query || "") + '"></div>';
-    if(!q&&recent().length)html+='<h3>Recent & favourites</h3>'+recent().map(l=>'<button class="row" data-pick="'+esc(l.id)+'">'+esc(l.airport+" · "+loungeName(l))+'</button>').join("")
+    if(!q&&recent().length)html+='<h3>' + L("Recent & favourites") + '</h3>'+recent().map(l=>'<button class="row" data-pick="'+esc(l.id)+'">'+esc(l.airport+" · "+loungeName(l))+'</button>').join("")
     if (!list.length) html += '<p class="muted">' + esc(t("noMatch")) + "</p>";
     groupByAirport(list).forEach(function (g) {
       var sample = g.lounges[0];
@@ -1076,6 +1227,16 @@
     if (!others.length) return "";
     return " · " + others.map(function (k) { return formatMoney(map[k], k); }).join(" · ");
   }
+  function transactionLabel(row) {
+    const cycle = state.cycles.find(c => c.id === row.cycle);
+    const parts = [formatDate(row.date), cycleLabel(row.cycle) || L("Unassigned")];
+    if (cycle && cycle.currency !== row.currency) {
+      const converted = row.unit === cycle.currency && row.equivalent != null;
+      parts.push(converted ? cash(cycle, row.equivalent)
+        : (isZh() ? "待換算至 " : "Awaiting conversion to ") + cycle.currency);
+    }
+    return parts.join(" · ");
+  }
   function renderCost() {
     var root = document.getElementById("view-cost");
     var year = String(state.settings.targetYear || new Date().getFullYear());
@@ -1102,7 +1263,7 @@
       hero += '<p class="sub" style="margin-top:10px">' + esc(t("cost.noTarget")) + "</p>";
     }
     hero += "</div>";
-    var html = '<div class="view-inner">' + economics()+'<details><summary>Annual spend · legacy target</summary>'+hero+'</details>';
+    var html = '<div class="view-inner">' + economics()+'<details><summary>' + L("Annual spend · legacy target") + '</summary>'+hero+'</details>';
     if (!all.length) {
       html += '<div style="height:16px"></div>' + emptyState(t("cost.empty.title"), t("cost.empty.body"), t("cost.empty.cta"), "add-spend");
     } else {
@@ -1111,7 +1272,7 @@
         html += '<div class="swipe-row" data-swipe="spend:' + esc(s.id) + '">' +
           '<button type="button" class="swipe-delete" data-delete-spend="' + esc(s.id) + '">' + esc(t("common.delete")) + "</button>" +
           '<button type="button" class="row swipe-front" data-edit-spend="' + esc(s.id) + '"><div class="row-main"><p class="row-title">' + esc(s.description || "—") + '</p><p class="row-sub">' +
-          esc(formatDate(s.date)+" · "+(cycleLabel(s.cycle)||"Unassigned")) + '</p></div><div class="row-meta">' + esc(formatMoney(s.amount, s.currency)) + "</div>" + chevron() + "</button></div>";
+          esc(transactionLabel(s)) + '</p></div><div class="row-meta">' + esc(formatMoney(s.amount, s.currency)) + "</div>" + chevron() + "</button></div>";
       });
       html += "</div>";
     }
@@ -1126,11 +1287,11 @@
     }).join("");
     var body = '<div class="group form-group">' +
       fieldRow(t("visits.date"), '<input type="date" id="spend-date" value="' + esc(s.date) + '">') +
-      cycleSelect("assignment",s.cycle,"Unassigned")+input("equivalent","Confirmed equivalent in cycle currency · foreign only",s.equivalent,"number")+
+      cycleSelect("assignment",s.cycle,"Unassigned")+
       fieldRow(t("cost.desc"), '<input type="text" id="spend-desc" value="' + esc(s.description) + '" placeholder="' + esc(t("cost.descPh")) + '">') +
       fieldRow(t("cost.amount"), '<input type="number" id="spend-amount" inputmode="decimal" step="0.01" min="0" value="' + esc(s.amount === "" ? "" : s.amount) + '">') +
       fieldRow(t("cost.currency"), '<select id="spend-cur">' + curOpts + "</select>") +
-      "</div>";
+      '<label class="control" id="conversion"><span></span><input id="equivalent" type="number" step="any" min="0" inputmode="decimal" value="'+esc(s.equivalent)+'"></label></div>';
     if (existing) {
       body += '<div class="sheet-actions"><button type="button" class="cta danger block" id="delete-spend">' + esc(t("cost.delete")) + "</button></div>";
     }
@@ -1139,6 +1300,15 @@
       body: body,
       saveLabel: t("common.save"),
       onMount: function (sheet) {
+        function showConversion() {
+          const unit = state.cycles.find(c => c.id === value("assignment"))?.currency;
+          const field = by("conversion");
+          field.hidden = !unit || unit === value("spend-cur");
+          by("equivalent").disabled = field.hidden;
+          field.querySelector("span").textContent = (isZh() ? "已確認等值金額（選填）· " : "Confirmed equivalent (optional) · ") + (unit || "");
+        }
+        by("assignment").onchange = by("spend-cur").onchange = showConversion;
+        showConversion();
         if (existing) {
           sheet.querySelector("#delete-spend").addEventListener("click", function () {
             state.spends = state.spends.filter(function (x) { return x.id !== s.id; });
@@ -1155,7 +1325,7 @@
         var date = sheet.querySelector("#spend-date").value;
         if (!sheet.querySelector("#spend-amount").value || !description || !date || !isFinite(amount) || amount < 0) { toast(t("common.amountRequired")); return false; }
         var rec = {
-          ...s,cycle:value("assignment"),equivalent:number("equivalent"),unit:state.cycles.find(c=>c.id===value("assignment"))?.currency||"",id: s.id || uid(),
+          ...s,cycle:value("assignment"),equivalent:by("equivalent").disabled?null:number("equivalent"),unit:state.cycles.find(c=>c.id===value("assignment"))?.currency||"",id: s.id || uid(),
           date: date,
           description: description,
           amount: amount,
@@ -1163,8 +1333,10 @@
           createdAt: s.createdAt || nowIso(),
           updatedAt: nowIso()
         };
-        if(rec.equivalent!=null&&(!rec.unit||rec.equivalent<0||rec.currency===rec.unit)){toast("Check conversion and membership");return false}
-        if(existing&&rec.equivalent!=null&&(s.unit!==rec.unit||s.amount!==amount||s.currency!==rec.currency)&&!confirm("Confirm "+rec.equivalent+" "+rec.unit+" for this transaction?"))return false
+        if (s.equivalent != null && rec.equivalent == null &&
+            !confirm(isZh() ? "移除之前確認的換算金額？" : "Remove the previous confirmed equivalent?")) return false;
+        if(rec.equivalent!=null&&(!rec.unit||rec.equivalent<0||rec.currency===rec.unit)){toast(L("Check conversion and membership"));return false}
+        if(existing&&rec.equivalent!=null&&(s.unit!==rec.unit||s.amount!==amount||s.currency!==rec.currency)&&!confirm((isZh()?"確認將 ":"Confirm ")+rec.equivalent+" "+rec.unit+(isZh()?" 用於此交易嗎？":" for this transaction?")))return false
         if (existing) state.spends = state.spends.map(function (x) { return x.id === rec.id ? rec : x; });
         else state.spends.push(rec);
         save();
@@ -1308,7 +1480,7 @@
     }
     var topL = st.loungeRank[0];
     var topA = st.airportRank[0];
-    html+='<details><summary>Visit highlights</summary><div class="stats-grid">'
+    html+='<details><summary>' + L("Visit highlights") + '</summary><div class="stats-grid">'
     var topLoungeDisp = topL ? mostLoungeDisplay(getLounge(topL.key)) : { title: t("stats.noRank"), subtitle: "" };
     html += tile(t("stats.mostLounge"), topLoungeDisp.title, topLoungeDisp.subtitle, "lounge-main", topLoungeDisp.subtitle ? "room-line" : "");
     html += tile(t("stats.mostAirport"), topA ? airportShortName(topA) : t("stats.noRank"), topA ? String(topA.count) : "", "one-line");
@@ -1360,27 +1532,27 @@
     html+=preferences()+'<div class="group">'
     html += '<button type="button" class="row" data-action="export"><div class="row-main"><p class="row-title">' + esc(t("settings.export")) + "</p></div>" + chevron() + "</button>";
     html += '<button type="button" class="row" data-action="import"><div class="row-main"><p class="row-title">' + esc(t("settings.import")) + "</p></div>" + chevron() + "</button>";
-    html+='</div><h3>Preferences · v2.0</h3>'
+    html+='</div><h3>' + L("Preferences · v2.0") + '</h3>'
     html += '<div class="section-title">' + esc(t("settings.language")) + '</div><div class="group">';
     html += settingRow("lang", "en", t("settings.lang.en"), s.lang === "en");
     html += settingRow("lang", "zh-Hant", t("settings.lang.zh"), s.lang === "zh-Hant");
     html += "</div>";
     html += '<div class="section-title">' + esc(t("settings.currency")) + '</div><div class="group">';
-    html += '<div class="field"><span class="field-label">' + esc(t("settings.currency")) + '</span><select id="set-currency">';
+    html += '<div class="field"><label class="field-label" for="set-currency">' + esc(t("settings.currency")) + '</label><select id="set-currency">';
     CURRENCIES.forEach(function (c) {
       html += '<option value="' + c + '"' + (s.currency === c ? " selected" : "") + ">" + c + "</option>";
     });
     html += "</select></div></div>";
     html += '<div class="section-title">' + esc(t("settings.tier")) + '</div><div class="group">';
-    html += '<div class="field"><span class="field-label">' + esc(t("settings.tier")) + '</span><select id="set-tier">';
+    html += '<div class="field"><label class="field-label" for="set-tier">' + esc(t("settings.tier")) + '</label><select id="set-tier">';
     html += '<option value="">' + esc(t("settings.none")) + "</option>";
     TIERS.forEach(function (tier) {
       html += '<option value="' + tier + '"' + (s.currentTier === tier ? " selected" : "") + ">" + esc(tierName(tier)) + "</option>";
     });
     html += "</select></div></div>";
     html += '<div class="section-title">' + esc(t("settings.spendGoal")) + '</div><div class="group">';
-    html += '<div class="field"><span class="field-label">' + esc(t("settings.targetYear")) + '</span><input type="number" id="set-year" min="2000" max="2100" value="' + esc(s.targetYear) + '"></div>';
-    html += '<div class="field"><span class="field-label">' + esc(t("settings.targetSpend")) + '</span><input type="number" id="set-target" min="0" step="1" inputmode="decimal" value="' + esc(s.targetSpend == null ? "" : s.targetSpend) + '"></div>';
+    html += '<div class="field"><label class="field-label" for="set-year">' + esc(t("settings.targetYear")) + '</label><input type="number" id="set-year" min="2000" max="2100" value="' + esc(s.targetYear) + '"></div>';
+    html += '<div class="field"><label class="field-label" for="set-target">' + esc(t("settings.targetSpend")) + '</label><input type="number" id="set-target" min="0" step="1" inputmode="decimal" value="' + esc(s.targetSpend == null ? "" : s.targetSpend) + '"></div>';
     html += "</div><p class=\"foot-note\">" + esc(t("settings.targetSpendHint")) + "</p>";
     html += '<div class="section-title">' + esc(t("settings.custom")) + "</div>";
     if (!state.customLounges.length) {
@@ -1433,8 +1605,12 @@
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    if(confirm("Did the backup finish downloading?")){state.settings.backup=nowIso();save();render()}
-    toast(t("settings.exported"));
+    if (confirm(L("Did the backup finish downloading?"))) {
+      state.settings.backup=nowIso();
+      save();
+      render();
+      toast(t("settings.exported"));
+    }
   }
   function importJsonFile(file) {
     if (!file) return;
@@ -1444,7 +1620,7 @@
         var payload = JSON.parse(String(reader.result || ""));
         const data=migrate(payload)
         const counts=d=>[d.visits.length,d.customLounges.length,d.spends.length,d.cycles.length].join(" / ")
-        if(!confirm("Replace all data and settings? Visits / custom lounges / costs / memberships"+ "\nCurrent "+counts(state)+"\nIncoming "+counts(data)))return
+        if(!confirm(L("Replace all data and settings? Visits / custom lounges / costs / memberships")+ (isZh()?"\n目前 ":"\nCurrent ")+counts(state)+(isZh()?"\n匯入 ":"\nIncoming ")+counts(data)))return
         localStorage.setItem(liveKey+"-previous",snapshot)
         state=data;membership=selectedCycle="";forecast=0;insightYear=yearOf(todayYmd())
         save();
@@ -1503,7 +1679,8 @@
       if(!sheet.isConnected)return
       const invalid=sheet.querySelector("input:invalid")
       if(invalid){const details=invalid.closest("details");if(details)details.open=true;invalid.reportValidity();return}
-      if (!opts.onSave || opts.onSave(sheet) !== false) closeSheet();
+      if (opts.onSave && opts.onSave(sheet) === false) return;
+      closeSheet();
       if (opts.onSave) render();
     });
     if (opts.onMount) opts.onMount(sheet);
@@ -1824,10 +2001,14 @@
     return c ? c.program + " · " + c.tier + " · " + c.start : "";
   };
   const select = (id, title, items, chosen) =>
-    `<label class="control">${esc(title)}<select id="${id}">${items
+    `<label class="control">${esc(L(title))}<select id="${id}">${items
       .map((item) => {
         const [key, label] = Array.isArray(item) ? item : [item, item];
-        return `<option value="${esc(key)}" ${key === chosen ? "selected" : ""}>${esc(label)}</option>`;
+        let text = L(label);
+        if (id === "network") text = collectionLabel(label);
+        else if (id === "cabin") text = cabinLabel(label);
+        else if (key && (id === "airport" || Array.isArray(item))) text = label;
+        return `<option value="${esc(key)}" ${key === chosen ? "selected" : ""}>${esc(text)}</option>`;
       })
       .join("")}</select></label>`;
   const cycleSelect = (id, chosen, blank) =>
@@ -1841,11 +2022,11 @@
       chosen,
     );
   const input = (id, title, v, type = "text") =>
-    `<label class="control">${title}<input id="${id}" type="${type}" value="${esc(v)}" ${type === "number" ? 'min="0" step="any" inputmode="decimal"' : ""}></label>`;
+    `<label class="control">${esc(L(title))}<input id="${id}" type="${type}" value="${esc(v)}" ${type === "number" ? 'min="0" step="any" inputmode="decimal"' : ""}></label>`;
   const action = (id, title, arg = "", cls = "soft") =>
-    `<button class="${cls}" data-do="${id}" data-arg="${esc(arg)}">${esc(title)}</button>`;
+    `<button class="${cls}" data-do="${id}" data-arg="${esc(arg)}" ${["view","filter"].includes(id)?'aria-pressed="'+(cls==="chosen")+'"':""}>${esc(L(title))}</button>`;
   const line = (a, b) =>
-    `<div class="pair"><span>${esc(a)}</span><strong>${esc(b ?? "—")}</strong></div>`;
+    `<div class="pair"><span>${esc(L(a))}</span><strong>${esc(b ?? "—")}</strong></div>`;
   const panel = (body) => '<section class="panel">' + body + "</section>";
   const heading = (title) => "<h1>" + esc(title) + "</h1>";
   const network = () =>
@@ -1854,9 +2035,7 @@
   function recent() {
     return [
       ...new Set([
-        ...visitsSorted()
-          .map((v) => v.loungeId)
-          .slice(0, 3),
+        ...[...new Set(visitsSorted().map(v => v.loungeId))].slice(0, 3),
         ...state.favorites,
       ]),
     ]
@@ -1870,17 +2049,17 @@
           .map((id) => getLounge(id)?.airport)
           .filter((a) => a && a !== "XXX"),
       );
-    return `<div class="numbers">${[[rows.length, "Visits"], [ids.size, "Lounges"], [airports.size, "Airports"], ...(newCount == null ? [] : [[newCount, "New"]])].map(([n, l]) => `<div><b>${n}</b>${l}</div>`).join("")}</div>`;
+    return `<div class="numbers">${[[rows.length, "Visits"], [ids.size, "Lounges"], [airports.size, "Airports"], ...(newCount == null ? [] : [[newCount, "New"]])].map(([n, l]) => `<div><b>${n}</b>${L(l)}</div>`).join("")}</div>`;
   }
   function journey(all) {
     const year = yearOf(todayYmd()),
       p = Tracker.collection(all, network());
     return `<header><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L24 4L15 25L12 16Z M12 16L24 4"/></svg>${esc(t("app.name"))}</header>
-  <section class="jade"><strong>${year} · Your journey</strong>${metrics(all.filter((v) => yearOf(v.date) === year))}
-  <progress max="${p.total || 1}" value="${p.count}"></progress>${esc(state.settings.network || "Cathay")} · ${p.count} of ${p.total} active lounges collected</section>
+  <section class="jade"><strong>${year} · ${L("Your journey")}</strong>${metrics(all.filter((v) => yearOf(v.date) === year))}
+  <progress aria-label="${L("Active network completion")}" max="${p.total || 1}" value="${p.count}"></progress>${esc(collectionLabel(state.settings.network))} · ${isZh()?`已收藏 ${p.count} / ${p.total} 間開放中的貴賓室`:`${p.count} of ${p.total} active lounges collected`}</section>
   ${action("log", "＋  Log a Lounge Visit", "", "primary")}
   <div class="segments">${["Timeline", "Calendar"].map((x) => action("view", x, x, (state.settings.view || "Timeline") === x ? "chosen" : "")).join("")}</div>
-  ${state.settings.reminder === "On" && (!state.settings.backup || Date.now() - Date.parse(state.settings.backup) > 30 * 86400000) ? "<small>Consider exporting a backup in Settings.</small>" : ""}`;
+  ${state.settings.reminder === "On" && (!state.settings.backup || Date.now() - Date.parse(state.settings.backup) > 30 * 86400000) ? "<small>"+L("Consider exporting a backup in Settings.")+"</small>" : ""}`;
   }
   const ratings = ["overall", "food", "ambience", "shower"];
   function visitOptions(v) {
@@ -1895,14 +2074,14 @@
           ) +
           cycleSelect("primary", v.id ? v.cycle : s.primary, "Unknown / other") +
           input("guests", "Guests", v.guests, "number") +
-          `<label class="control"><input type="checkbox" id="confirmed" ${v.confirmed ? "checked" : ""}> Membership provided guest access</label>`
+          `<label class="control"><input type="checkbox" id="confirmed" ${v.confirmed ? "checked" : ""}> ${L("Membership provided guest access")}</label>`
         : "") +
       select("cabin", "Cabin", ["", ...CABINS], v.cabin) +
       ratings
         .map((k) =>
           select(
             k,
-            k[0].toUpperCase() + k.slice(1) + " · /5",
+            (isZh()?L(k):k[0].toUpperCase()+k.slice(1))+" · /5",
             ["", "1", "2", "3", "4", "5"],
             String(v[k]),
           ),
@@ -1941,18 +2120,18 @@
     );
     by("view-passport").innerHTML =
       '<div class="view-inner">' +
-      heading("Lounge Passport") +
-      `<section class="jade">Active network completion<h2>${p.total ? Math.round((100 * p.count) / p.total) + "%" : "—"} · ${p.count} / ${p.total}</h2>Lifetime collection · ${p.lifetime} unique lounges</section>
-  <p class="hint">Only known open lounges in this collection count toward completion. Closed, unavailable and future lounges are excluded. Lifetime includes all recorded IDs.</p>` +
+      heading(L("Lounge Passport")) +
+      `<section class="jade">${L("Active network completion")}<h2>${p.total ? Math.round((100 * p.count) / p.total) + "%" : "—"} · ${p.count} / ${p.total}</h2>${isZh()?`歷來收藏 · ${p.lifetime} 間貴賓室`:`Lifetime collection · ${p.lifetime} unique lounges`}</section>
+  <p class="hint">${L("Only known open lounges in this collection count toward completion. Closed, unavailable and future lounges are excluded. Lifetime includes all recorded IDs.")}</p>` +
       networks() +
       select("airport", "Airport", [["", "All airports"], ...airports], airport) +
       `<div class="segments">${["All", "Visited", "To Explore"].map((x) => action("filter", x, x, filter === x ? "chosen" : "")).join("")}</div><div class="stamps">` +
       (shown
         .map(
           (l) =>
-            `<button data-do="detail" data-arg="${esc(l.id)}"><b class="${seen.has(l.id) ? "ink" : ""}">${esc(l.airport)} ${seen.has(l.id) ? "✓" : ""}</b><span>${esc(loungeName(l))}<small>${esc(l.status)} ${state.favorites.includes(l.id) ? "★" : ""}</small></span></button>`,
+            `<button data-do="detail" data-arg="${esc(l.id)}"><b class="${seen.has(l.id) ? "ink" : ""}">${esc(l.airport)} ${seen.has(l.id) ? "✓" : ""}</b><span>${esc(loungeName(l))}<small>${esc(L(l.status))} ${state.favorites.includes(l.id) ? "★" : ""}</small></span></button>`,
         )
-        .join("") || "<p>No matching lounges</p>") +
+        .join("") || "<p>"+L("No matching lounges")+"</p>") +
       "</div>" +
       action("custom", "Add personal lounge") +
       "</div>";
@@ -1965,9 +2144,9 @@
       hideSave: true,
       body:
         heading(loungeName(l)) +
-        line("Operator", l.custom ? l.operator||"Unknown" : "Cathay Pacific") +
-        line("Category", l.class) +
-        line("Status", l.status) +
+        line("Operator", l.custom ? l.operator||L("Unknown") : "Cathay Pacific") +
+        line("Category", l.class?classLabel(l.class):"—") +
+        line("Status", L(l.status)) +
         line("First visit", rows.at(-1)?.date) +
         line("Latest visit", rows[0]?.date) +
         line("Lifetime visits", rows.length) +
@@ -1989,19 +2168,19 @@
         ) +
         "<p>" +
         esc(
-          [terminalName(l), locationName(l), l.statusNote]
+          [terminalName(l), locationName(l), isZh()?l.statusNoteZh||l.statusNote:l.statusNote]
             .filter(Boolean)
             .join(" · "),
         ) +
         "</p>" +
         (l.custom
-          ? "Personal entry"
-          : '<a href="./lounges-sources.md" target="_blank">Cathay sources · 1 Dec 2026</a>'),
+          ? L("Personal entry")
+          : '<a href="./lounges-sources.md" target="_blank">' + L("Cathay sources · 1 Dec 2026") + '</a>'),
     });
   }
   function editCycle(c = {}) {
     openSheet({
-      title: "Membership",
+      title: L("Membership"),
       body:
         input("program", "Programme", c.program) +
         input("tier", "Tier or name", c.tier) +
@@ -2034,7 +2213,7 @@
         };
         if (state.settings.advanced) rec.increment = number("increment");
         if (c.currency && c.currency !== rec.currency) {
-          toast("Keep the original currency or add a cycle");
+          toast(L("Keep the original currency or add a cycle"));
           return false;
         }
         const cycles = c.id
@@ -2043,16 +2222,16 @@
         try {
           migrate({ ...state, cycles });
         } catch {
-          toast("Check programme, dates, costs and positive target");
+          toast(L("Check programme, dates, costs and positive target"));
           return false;
         }
         if (
           state.visits.some((v) => v.cycle === rec.id && !Tracker.covers(rec, v))
         ) {
-          toast("Reassign visits outside these dates first");
+          toast(L("Reassign visits outside these dates first"));
           return false;
         }
-        if(state.visits.some(v=>!v.cycle&&Tracker.covers(rec,v)&&cycles.some(x=>x.id!==rec.id&&Tracker.covers(x,v)))&&!confirm("Overlapping visits will be excluded until assigned. Continue?"))return false;
+        if(state.visits.some(v=>!v.cycle&&Tracker.covers(rec,v)&&cycles.some(x=>x.id!==rec.id&&Tracker.covers(x,v)))&&!confirm(L("Overlapping visits will be excluded until assigned. Continue?")))return false;
         state.cycles = cycles;
         selectedCycle = rec.id;
         forecast = 0;
@@ -2076,18 +2255,18 @@
         const r = Tracker.summary(state, c);
         return line(
           cycleLabel(c.id),
-          r.eligible.length + " visits · " + cash(c, r.average) + " avg",
+          r.eligible.length + (isZh()?" 次 · 平均 ":" visits · ") + cash(c, r.average) + (isZh()?"":" avg"),
         );
       })
       .join("");
   }
   function economics() {
     const c = current();
-    let html = heading("Status cost") + (c?"":action("new", "＋ Add membership"));
+    let html = heading(L("Status cost")) + (c?"":action("new", "＋ Add membership"));
     if (!c)
       return (
         html +
-        "<p>Add a membership to allocate acquisition costs across lounge visits. Select an existing transaction to assign it.</p>"
+        "<p>"+L("Add a membership to allocate acquisition costs across lounge visits. Select an existing transaction to assign it.")+"</p>"
       );
     const days = Math.max(
       0,
@@ -2099,14 +2278,14 @@
     html +=
       cycleSelect("cycle", c.id) +
 
-      `<section class="jade">Average cost per lounge visit<h2>${m(r.average)}</h2>${c.start} – ${c.end} · ${days} days left</section>`;
+      `<section class="jade">${L("Average cost per lounge visit")}<h2>${m(r.average)}</h2>${c.start} – ${c.end} · ${days?(isZh()?"餘下 "+days+" 日":days+" days left"):(isZh()?"已到期":"Expired")}</section>`;
     html += panel(
       line(
         "Gross acquisition cost",
         r.pending
-          ? r.pending + " pending FX · incomplete"
+          ? r.pending + (isZh()?" 筆待換算 · 總額未完整":" pending FX · incomplete")
           : r.cost == null
-            ? "No entries"
+            ? L("No entries")
             : m(r.cost),
       ) +
         line("Eligible visits", n) +
@@ -2117,10 +2296,10 @@
     );
     html+='<div class="manage">'+action("edit","Edit membership")+action("new","Add membership")+"</div>"
     html +=
-      '<p class="hint">Acquisition cost allocation only. Excludes admission fees and wider membership benefits. ' +
+      '<p class="hint">'+L("Acquisition cost allocation only. Excludes admission fees and wider membership benefits.")+' ' +
       (state.settings.advanced
-        ? "Counts visits explicitly assigned to this cycle via airline, card or lounge membership. Confirmed guests count only for beneficiary cost."
-        : "Counts visits within validity except those assigned elsewhere or awaiting overlap review.") +
+        ? L("Counts visits explicitly assigned to this cycle via airline, card or lounge membership. Confirmed guests count only for beneficiary cost.")
+        : L("Counts visits within validity except those assigned elsewhere or awaiting overlap review.")) +
       "</p>";
     if (state.settings.advanced)
       html += panel(
@@ -2131,7 +2310,7 @@
         ]
           .map(([label, count]) =>
             line(
-              label + " · " + count,
+              L(label) + " · " + count,
               m(count && r.cost != null ? r.cost / count : null),
             ),
           )
@@ -2142,7 +2321,7 @@
       : r.review;
     if (review.length)
       html +=
-        "<h3>Review attribution</h3>" +
+        "<h3>"+L("Review attribution")+"</h3>" +
         review
           .map((v) =>
             action(
@@ -2162,16 +2341,16 @@
         return x(i) + "," + y(r.cost / i);
       }).join(" ");
       html += panel(
-        `<h3>Cost dilution</h3><svg role="img" aria-label="Average acquisition cost from 1 to ${max} visits. Values below." viewBox="0 0 300 142"><path stroke="currentColor" opacity=".3" d="M8 5V132H296"/><polyline points="${points}" stroke="currentColor" stroke-width="2" fill="none"/>${c.target ? `<path stroke="#ad813c" stroke-dasharray="5 3" d="M8 ${y(c.target)}H292"/>` : ""}${n ? `<circle fill="currentColor" cx="${x(n)}" cy="${y(r.average)}" r="5"/>` : ""}</svg>` +
-          line("● Current · " + n, m(r.average)) +
-          line("– – Target · " + (r.required ?? "—"), m(c.target)) +
+        `<h3>${L("Cost dilution")}</h3><svg role="img" aria-label="${isZh()?`到訪 1 至 ${max} 次的平均成本，數值見下表。`:`Average acquisition cost from 1 to ${max} visits. Values below.`}" viewBox="0 0 300 142"><path stroke="currentColor" opacity=".3" d="M8 5V132H296"/><polyline points="${points}" stroke="currentColor" stroke-width="2" fill="none"/>${c.target ? `<path stroke="#ad813c" stroke-dasharray="5 3" d="M8 ${y(c.target)}H292"/>` : ""}${n ? `<circle fill="currentColor" cx="${x(n)}" cy="${y(r.average)}" r="5"/>` : ""}</svg>` +
+          line((isZh()?"● 目前 · ":"● Current · ") + n, m(r.average)) +
+          line((isZh()?"– – 目標 · ":"– – Target · ") + (r.required ?? "—"), m(c.target)) +
           [1, 5, 10]
-            .map((k) => line(n + k + " visits", m(r.cost / (n + k))))
+            .map((k) => line(n + k + (isZh()?" 次":" visits"), m(r.cost / (n + k))))
             .join(""),
       );
       if (days)
         html += panel(
-          "<h3>Expiry estimate</h3>" +
+          "<h3>"+L("Expiry estimate")+"</h3>" +
             input("forecast", "Expected additional visits", forecast, "number") +
             line("Projected visits", r.total) +
             line("Estimated final average", m(r.forecast)),
@@ -2179,7 +2358,7 @@
     }
     return (
       html +
-      "<h3>Cycle comparison</h3>" +
+      "<h3>"+L("Cycle comparison")+"</h3>" +
       panel(comparison()) +
       action("addCost", "＋ Add acquisition cost")
     );
@@ -2208,7 +2387,7 @@
         (v) => +yearOf(v.date) === y && v.date.slice(5) <= cut,
       ).length;
     return (
-      heading("Insights") +
+      heading(L("Insights")) +
       select(
         "year",
         "Year",
@@ -2220,65 +2399,72 @@
       metrics(st.visits, newly(st)) +
       (year
         ? line(
-            "Through " + cut,
-            count(year) + " vs " + count(year - 1) + " in " + (year - 1),
+            (isZh()?"截至 ":"Through ") + cut,
+            year+" · "+count(year)+"  /  "+(year-1)+" · "+count(year-1),
           )
         : "") +
       "</section>" +
       (year
-        ? action("wrap", "Preview " + year + " Lounge Wrapped", "", "primary")
+        ? action("wrap", (isZh()?"預覽 ":"Preview ") + year + " "+L("Lounge Wrapped"), "", "primary")
         : "") +
       line(
         "Favourites",
         state.favorites.map((id) => loungeName(getLounge(id))).join(", ") || "—",
       ) +
       (state.cycles.length
-        ? "<h3>Membership utilisation · full cycles</h3>" + panel(comparison())
+        ? "<h3>"+L("Membership utilisation · full cycles")+"</h3>" + panel(comparison())
         : "")
     );
   }
   function wrapped() {
-    const st = computeStats(insightYear),
+    const st = computeStats(insightYear,filteredVisits()),
       top = st.loungeRank[0];
+    const cycle = state.cycles.find(c=>c.id===membership) || current();
+    const result = cycle && Tracker.summary(state,cycle);
+    const showCost = result?.average != null && result.eligible.some(v=>yearOf(v.date)===insightYear);
     const earned = badgeDefs(
       Object.fromEntries(st.loungeRank.map((l) => [l.key, true])),
       st.total,
       state.spends.filter((s) => yearOf(s.date) === insightYear).length,
     ).filter((b) => b.earned);
     openSheet({
-      title: "Lounge Wrapped",
+      title: L("Lounge Wrapped"),
       hideSave: true,
-      body: '<label class="control"><input type="checkbox" checked id="personal"> Show top lounge and awards</label><label class="control"><input type="checkbox" id="finance"> Include selected cycle average</label><canvas width="1080" height="1920"></canvas><button class="primary" id="download">Download PNG</button><button class="soft" id="share">Share image</button>',
+      body: '<label class="control"><input type="checkbox" checked id="personal"> ' + L("Show top lounge and awards") + '</label><label class="control"><input type="checkbox" id="finance"> ' + L("Include selected cycle average") + '</label><canvas width="1080" height="1920"></canvas><button class="primary" id="download">' + L("Download PNG") + '</button><button class="soft" id="share">' + L("Share image") + '</button>',
       onMount(sheet) {
         const canvas = sheet.querySelector("canvas"),
           ctx = canvas.getContext("2d");
+        by("finance").parentElement.hidden = !showCost;
         let file,drawVersion=0;
         function draw() {
+          const lines = [];
           ctx.fillStyle = "#123D35";
           ctx.fillRect(0, 0, 1080, 1920);
           function write(str, y, size, color = "#fff") {
             ctx.fillStyle = color;
             ctx.font = "500 " + size + "px system-ui";
+            lines.push(str);
             ctx.fillText(str, 90, y, 900);
           }
           write(t("app.name"), 150, 44, "#e6c898");
-          write(insightYear + " Lounge Wrapped", 330, 82);
+          write(insightYear + " "+L("Lounge Wrapped"), 330, 82);
           write(st.total, 680, 240);
-          write("Lounge visits", 770, 56);
+          write(L("Lounge visits"), 770, 56);
           write(
             st.uniqueCount +
-              " lounges   /   " +
+              (isZh()?" 間貴賓室   /   ":" lounges   /   ") +
               st.airportRank.filter((a) => !["?", "XXX"].includes(a.key)).length +
-              " airports",
+              (isZh()?" 個機場":" airports"),
             950,
             64,
           );
-          write(newly(st) + " newly collected", 1060, 56);
+          write(newly(st) + (isZh()?" 間新收藏":" newly collected"), 1060, 56);
           if (by("personal").checked && top) {
-            write("Most visited", 1240, 40, "#e6c898");
+            write(L("Most visited"), 1240, 40, "#e6c898");
             write(top.name, 1320, 56);
             write(
               earned
+                .filter(b => b.id !== "runner" || (showCost && by("finance").checked))
                 .slice(0, 3)
                 .map((b) => t("badge." + b.id))
                 .join("   ·   "),
@@ -2286,16 +2472,17 @@
               42,
             );
           }
-          const c = current();
-          if (by("finance").checked && c) {
-            write(cycleLabel(c.id), 1640, 40);
+          if (showCost && by("finance").checked) {
+            write(cycleLabel(cycle.id), 1640, 40);
             write(
-              cash(c, Tracker.summary(state, c).average) +
-                " / visit · full cycle",
+              cash(cycle, result.average) +
+                (isZh()?"／次 · 完整會籍週期":" / visit · full cycle"),
               1740,
               50,
             );
           }
+          canvas.setAttribute("role","img");
+          canvas.setAttribute("aria-label",lines.join(" · "));
           const revision=++drawVersion;file = null;
           by("share").hidden = true;
           canvas.toBlob((blob) => {
@@ -2311,7 +2498,7 @@
         by("share").onclick = () =>
           navigator
             .share({ files: [file] })
-            .catch(() => toast("Download available"));
+            .catch(() => toast(L("Download available")));
       },
     });
   }
@@ -2334,7 +2521,7 @@
   function preferences() {
     const s = state.settings;
     return (
-      heading("Settings") +
+      heading(L("Settings")) +
       select("theme", "Appearance", ["System", "Light", "Dark"], s.theme) +
       select(
         "mode",
@@ -2348,7 +2535,7 @@
         : "") +
       networks() +
       action("manage", "Manage memberships") +
-      "<h3>Backup & restore</h3>" +
+      "<h3>"+L("Backup & restore")+"</h3>" +
       line("Last confirmed export", s.backup?.slice(0, 10)) +
       select("reminder", "Monthly reminder", ["Off", "On"], s.reminder) +
       recovery()
@@ -2376,12 +2563,13 @@
       forecast = 0;
     } else if (id === "forecast") {
       if (!Number.isSafeInteger(+v) || +v < 0 || +v > 1e6) {
-        toast("Enter a whole visit count");
+        toast(L("Enter a whole visit count"));
         return;
       }
       forecast = +v;
     } else return;
     render();
+    if(e.target.tagName==="SELECT")by(id)?.focus({preventScroll:true});
   });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-do]");
@@ -2422,7 +2610,7 @@
       case "review": {
         const v = state.visits.find((v) => v.id === arg);
         if (state.settings.advanced) return openVisitSheet(v);
-        if (confirm("Assign only to " + cycleLabel(current().id) + "?")) {
+        if (confirm((isZh()?"只分配給 ":"Assign only to ") + cycleLabel(current().id) + "?")) {
           v.cycle = current().id;
           save();
         }
@@ -2441,7 +2629,10 @@
   });
   function init() {
     try{load()}catch(error){
-      document.body.innerHTML="<h1>Unable to load data</h1><p>Original records retained. Export them and check storage before retrying.</p>"+recovery()
+      if(!state) state=defaultState();
+      document.body.innerHTML=(isZh()
+        ? "<h1>無法載入資料</h1><p>原有記錄已保留。請匯出資料並檢查儲存空間後再試。</p>"
+        : "<h1>Unable to load data</h1><p>Original records retained. Export them and check storage before retrying.</p>")+recovery()
       return
     }
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render)
@@ -2457,9 +2648,8 @@
     });
     render();
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
-        if (reg && reg.update) reg.update();
-      }).catch(function () {});
+      // Registration checks for a new worker. An offline launch can keep the active one.
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function () {});
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

@@ -1,4 +1,5 @@
 from playwright.sync_api import sync_playwright
+import os
 import json, threading, tempfile, shutil
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,14 +11,21 @@ for pattern in ['*.js','*.html','*.css','*.json','*.png','lounges-sources.md']:
  for source in Path('.').glob(pattern):
   shutil.copy(source,root)
 class Quiet(SimpleHTTPRequestHandler):
+ # WebKit's emulated offline mode can fail navigations before worker interception.
+ offline=False
+ def do_GET(self):
+  if self.offline:
+   self.connection.close()
+   return
+  super().do_GET()
  def log_message(self,*args):pass
 server=ThreadingHTTPServer(('127.0.0.1',0),partial(Quiet,directory=temporary.name))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}/'
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ b=pw.webkit.launch() if os.environ.get('BROWSER')=='webkit' else pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  p=b.new_page(viewport={'width':375,'height':812})
- p.set_default_timeout(3000)
+ p.set_default_timeout(5000)
  errors=[]
  p.on("pageerror",lambda e:errors.append(str(e)))
  p.goto(url)
@@ -42,6 +50,21 @@ with sync_playwright() as pw:
  p.fill('#spend-amount','12000')
  save()
  assert 'HKD 12,000.00' in p.inner_text('#view-cost'),errors
+ act('addCost')
+ p.fill('#spend-desc','Foreign')
+ p.fill('#spend-amount','10')
+ p.select_option('#spend-cur','USD')
+ save()
+ assert 'Awaiting conversion to HKD' in p.inner_text('#view-cost')
+ assert 'incomplete' in p.inner_text('#view-cost')
+ click('[data-edit-spend]:has-text("Foreign")')
+ p.fill('#equivalent','75')
+ save()
+ assert 'HKD 12,075.00' in p.inner_text('#view-cost')
+ click('[data-edit-spend]:has-text("Foreign")')
+ assert p.input_value('#spend-amount')=='10'
+ assert p.input_value('#spend-cur')=='USD'
+ click('#delete-spend')
  p.fill('#forecast','18')
  p.locator('#forecast').blur()
  assert '631.58' in p.inner_text('#view-cost')
@@ -67,6 +90,34 @@ with sync_playwright() as pw:
  tab('cost')
  p.wait_for_timeout(2700)
  p.screenshot(path='/tmp/dark.png')
+ def audit():
+  if not os.getenv('AXE_PATH'):return
+  p.add_script_tag(path=os.environ['AXE_PATH'])
+  violations=[]
+  def check(name):
+   result=p.evaluate("""async()=> (await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>[v.id,v.nodes[0].target,v.nodes[0].failureSummary])""")
+   if result:violations.append((theme,name,result))
+  for theme in ['Light','Dark']:
+   tab('settings')
+   p.select_option('#theme',theme)
+   for t in ['visits','passport','cost','stats','settings']:
+    tab(t)
+    check(t)
+   tab('visits')
+   click('[data-arg="Calendar"]')
+   check('calendar')
+   act('log')
+   click('.optional summary')
+   check('log')
+   click('#pick-lounge-btn')
+   check('picker')
+   click('.sheet:last-child [data-sheet-close]')
+   click('[data-sheet-close]')
+   click('[data-arg="Timeline"]')
+  assert not violations,violations
+  print('Automated accessibility scans passed')
+ audit()
+
  tab('settings')
  p.select_option('#theme','Light')
  for w in [320,375,390,430,768,1280]:
@@ -76,13 +127,42 @@ with sync_playwright() as pw:
    assert not errors,errors
    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,t)
    if w==390:p.screenshot(path='/tmp/'+t+'.png')
+ tab('settings')
+ click('[data-set-lang="zh-Hant"]')
+ for w in [320,375,390,430,768,1280]:
+  p.set_viewport_size({'width':w,'height':812})
+  for t,title in zip(['visits','passport','cost','stats','settings'],['年度旅程','貴賓室護照','每次到訪平均成本','年度貴賓室回顧','記錄模式']):
+   tab(t)
+   assert title in p.inner_text('#view-'+t),(t,p.inner_text('#view-'+t),errors)
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,t)
+   if w==390:p.screenshot(path='/tmp/zh-'+t+'.png')
+ tab('visits')
+ act('log')
+ click('.optional summary')
+ assert '整體體驗' in p.inner_text('.sheet')
+ p.keyboard.press('Escape')
+ assert p.locator('.sheet').count()==0
+ tab('settings')
+ click('[data-set-lang="en"]')
  tab('stats')
  act('wrap')
  assert p.locator("canvas").evaluate("c=>c.width===1080&&c.height===1920")
+ def preview():return p.locator('canvas').get_attribute('aria-label')
+ assert not p.is_checked('#finance') and 'HKD' not in preview() and 'Status runner' not in preview()
+ baseline=p.locator('canvas').evaluate("c=>c.toDataURL().slice(-4000)")
+ p.check('#finance')
+ assert 'HKD 12,000.00' in preview()
+ p.uncheck('#finance')
+ assert 'HKD' not in preview()
+ assert p.locator('canvas').evaluate("c=>c.toDataURL().slice(-4000)")==baseline
+ p.uncheck('#personal')
+ assert 'The Wing' not in preview()
  with p.expect_download() as png:click("#download")
  assert png.value.path().read_bytes()[:8]==bytes.fromhex("89504e470d0a1a0a")
  click('[data-sheet-close]')
- p.context.set_offline(True)
+ assert p.evaluate("!!navigator.serviceWorker.controller")
+ Quiet.offline=True
+ if b.browser_type.name=='chromium':p.context.set_offline(True)
  p.reload()
  act('log')
  save()
@@ -97,7 +177,8 @@ with sync_playwright() as pw:
  assert p.locator('[data-edit-visit]').count()==1
  assert not errors,errors
  print("Browser smoke passed")
- p.context.set_offline(False)
+ Quiet.offline=False
+ if b.browser_type.name=='chromium':p.context.set_offline(False)
  tab("settings")
  p.on("dialog",lambda d:d.accept())
  def raw():return p.evaluate("localStorage.getItem('cx-lounge-tracker-v2')")
@@ -120,15 +201,16 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"20"','"21"'))
+ worker.write_text(worker.read_text().replace('"21"','"22"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
  assert not errors,errors
  p.close()
  p=b.new_page()
+ p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v21')&&!keys.includes('cx-lounge-tracker-v20'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v22')&&!keys.includes('cx-lounge-tracker-v21'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

@@ -314,7 +314,7 @@ input, select, textarea {
   font-weight: 650;
   letter-spacing: 0.02em;
 }
-.badge-first { background: var(--gold-soft); color: #8a6a2e; }
+.badge-first { background: var(--gold-soft); color: #74551f; }
 .badge-business { background: var(--green-soft); color: var(--green); }
 .badge-mixed { background: var(--fill); color: var(--secondary); }
 .badge-closed { background: var(--danger-bg); color: var(--danger); }
@@ -472,7 +472,7 @@ input, select, textarea {
 }
 .award-label { min-width: 0; }
 .award:not(.is-earned) {
-  opacity: 0.72;
+  opacity: 1;
 }
 .award.is-earned {
   background: var(--green-soft);
@@ -481,7 +481,7 @@ input, select, textarea {
 }
 .award.is-earned.gold {
   background: var(--gold-soft);
-  color: #8a6a2e;
+  color: #74551f;
 }
 @media all {
   [data-theme=dark] .award.is-earned.gold { color: #e8c98a; }
@@ -677,7 +677,7 @@ input, select, textarea {
   color: var(--gold);
   font-weight: 700;
   font-size: 14px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 12px;
 }
 
@@ -746,8 +746,8 @@ input, select, textarea {
   color: var(--label);
 }
 .cal-nav {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -847,7 +847,7 @@ input, select, textarea {
   color: var(--green);
   font-size: 13px;
   font-weight: 650;
-  min-height: 32px;
+  min-height: 44px;
   padding: 4px 0;
   white-space: nowrap;
 }
@@ -975,3 +975,12 @@ progress::-webkit-progress-value{background:#c4a36a}
 #cycle{width:100%;text-align:left;color:var(--label)}
 .optional summary{padding:16px;color:var(--green)}
 @media(max-width:340px){.cal-grid,.cal-weekdays{margin-inline:calc((100% - 308px) / 2)}}
+.cal-grid,.cal-weekdays{margin-inline:min(0px,calc((100% - 308px)/2))}
+[data-theme=dark] .swipe-delete{color:#301013}
+summary{list-style:none;display:flex;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);margin:0 4px}
+details[open]>summary::before{transform:rotate(45deg)}
+.tab-label{font-size:11px}
+.pair{flex-wrap:wrap;column-gap:16px}
+.pair strong{margin-left:auto}
