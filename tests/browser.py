@@ -43,6 +43,8 @@ with sync_playwright() as pw:
  click('#pick-lounge-btn')
  click('[data-pick]')
  click('.optional summary')
+ rating_labels = ["Overall", "Food", "Ambience", "Shower"]
+ assert p.locator(".rating legend").all_text_contents()==rating_labels
  def stars(name,n):
   return p.locator(f'input[name="rating-{name}"][value="{n}"]')
  for key,n in [('overall',4),('food',3),('ambience',5),('shower',2)]:
@@ -106,6 +108,7 @@ with sync_playwright() as pw:
  click('[data-arg="All"]')
  act('detail')
  assert p.locator(".sheet .pair").filter(has_text="Status").locator("strong").inner_text()=="Open"
+ assert p.locator(".sheet .pair span").all_text_contents()[-4:]==rating_labels
  assert p.locator('.sheet .pair strong').all_text_contents()[-4:]==['4.0 / 5','4.0 / 5','5.0 / 5','—']
  act('favorite')
  tab('visits')
@@ -188,6 +191,7 @@ with sync_playwright() as pw:
  tab("passport")
  act("detail")
  assert p.locator(".sheet .pair strong").nth(2).inner_text()=="開放中"
+ assert p.locator(".sheet .pair span").all_text_contents()[-4:]==["整體體驗","餐飲","環境","淋浴設施"]
  click("[data-sheet-close]")
  tab('visits')
  act('log')
@@ -261,7 +265,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"31"','"32"'))
+ worker.write_text(worker.read_text().replace('"32"','"33"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -270,7 +274,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v32')&&!keys.includes('cx-lounge-tracker-v31'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v33')&&!keys.includes('cx-lounge-tracker-v32'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

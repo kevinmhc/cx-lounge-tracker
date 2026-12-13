@@ -2343,6 +2343,7 @@
       ${state.settings.reminder === "On" && (!state.settings.backup || Date.now() - Date.parse(state.settings.backup) > 30 * 86400000) ? "<small>"+L("Consider exporting a backup in Settings.")+"</small>" : ""}`;
   }
   const ratings = ["overall", "food", "ambience", "shower"];
+  const ratingLabel = key => isZh() ? L(key) : key[0].toUpperCase() + key.slice(1);
   function visitOptions(v) {
     const s = state.settings;
     return (
@@ -2362,7 +2363,7 @@
     );
   }
   function starRating(key, score) {
-    const title = isZh() ? L(key) : key[0].toUpperCase() + key.slice(1);
+    const title = ratingLabel(key);
     const clear = isZh() ? "清除" : "Clear";
     const options = [1,2,3,4,5,""].map(n => {
       const label = n ? (isZh() ? n+" 星" : n+(n===1?" star":" stars")) : clear;
@@ -2491,7 +2492,7 @@
           .map((k) => {
             const a = rows.map((v) => v[k]).filter(Boolean);
             return line(
-              k,
+              ratingLabel(k),
               a.length
                 ? (a.reduce((x, y) => x + y) / a.length).toFixed(1) + " / 5"
                 : null,

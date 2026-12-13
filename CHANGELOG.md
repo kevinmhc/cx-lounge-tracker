@@ -120,3 +120,7 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 ### Passport status · shell v31
 
 - Display the English status as Open. Stored values remain `open` and Traditional Chinese remains 開放中. Both Node suites and the Chromium and WebKit browser suites passed, including both display labels.
+
+### Passport ratings · shell v32
+
+- Passport and the visit form share the labels Overall, Food, Ambience and Shower. Stored keys, scores and Chinese translations are unchanged. Both Node suites and the Chromium and WebKit browser checks passed, including new label assertions.
