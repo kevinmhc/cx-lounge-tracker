@@ -450,6 +450,7 @@
     "Did the backup finish downloading?": "備份已完成下載嗎？",
     "Replace all data and settings? Visits / custom lounges / costs / memberships": "取代所有資料及設定嗎？到訪／自訂貴賓室／成本／會籍"
   };
+  function copy(en, zh) { return isZh() ? zh : en; }
   function L(key) {
     return isZh() && Object.hasOwn(zhV2,key) ? zhV2[key] : key;
   }
@@ -495,27 +496,73 @@
       }
     };
   }
-  const liveKey="cx-lounge-tracker-v2"
-  let snapshot
-  function migrate(data){return Tracker.migrate(data,defaultState().settings,presets())}
-  function load(){
-    snapshot=localStorage.getItem(liveKey)
-    const original=snapshot??localStorage.getItem(STORAGE_KEY)
-    state=migrate(original===null?defaultState():JSON.parse(original))
-    if(snapshot===null)save()
-    return state
+  const liveKey = "cx-lounge-tracker-v2",
+    previousKey = liveKey + "-previous";
+  let snapshot;
+  function migrate(data) {
+    return Tracker.migrate(data, defaultState().settings, presets());
   }
-  function save(){
-    try{
-      const raw=JSON.stringify(state)
-      migrate(JSON.parse(raw))
-      if(localStorage.getItem(liveKey)!==snapshot)throw Error("Changed in another window")
-      localStorage.setItem(liveKey,raw)
-      snapshot=raw
-    }catch(error){
-      if(snapshot)state=JSON.parse(snapshot)
-      alert(isZh()?"無法儲存。請檢查儲存空間，或重新載入以查看其他視窗的變更。":"Save failed. Check storage or reload to see changes in another window. "+error.message)
-      throw error
+  function load() {
+    snapshot = localStorage.getItem(liveKey);
+    const original = snapshot ?? localStorage.getItem(STORAGE_KEY);
+    state = migrate(original === null ? defaultState() : JSON.parse(original));
+    if (snapshot === null) persist(state);
+    return state;
+  }
+  // Validate the actual serialized payload and check for another tab's write
+  // before touching either storage slot. Publish in memory only after setItem.
+  function persist(candidate, backup = false) {
+    const raw = JSON.stringify(candidate);
+    migrate(JSON.parse(raw));
+    if (localStorage.getItem(liveKey) !== snapshot) throw Error("Stale data");
+    let prior;
+    if (backup) {
+      prior = localStorage.getItem(previousKey);
+      localStorage.setItem(previousKey, snapshot);
+    }
+    try {
+      localStorage.setItem(liveKey, raw);
+    } catch (error) {
+      if (backup) {
+        if (prior === null) localStorage.removeItem(previousKey);
+        else localStorage.setItem(previousKey, prior);
+      }
+      throw error;
+    }
+    snapshot = raw;
+    state = candidate;
+  }
+  function save(candidate = state, backup = false) {
+    try {
+      persist(candidate, backup);
+      return true;
+    } catch {
+      state = JSON.parse(snapshot);
+      if (!sheetStack.length) render();
+      alert(
+        copy(
+          "Save failed. Check free space or reload if another window changed your data. Your saved records were not replaced.",
+          "無法儲存。請檢查可用空間，如其他視窗已更改資料請重新載入。原有記錄未被取代。",
+        ),
+      );
+      return false;
+    }
+  }
+  function exportRaw(key) {
+    if (![STORAGE_KEY, previousKey, liveKey].includes(key)) return;
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) throw Error();
+      const url = URL.createObjectURL(new Blob([raw], { type: "application/json" }));
+      download(url, key + ".json");
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    } catch {
+      alert(
+        copy(
+          "Cannot read this copy. Check browser storage permissions and retry.",
+          "無法讀取此副本。請檢查瀏覽器儲存權限後再試。",
+        ),
+      );
     }
   }
   function normalizeCustom(v) {
@@ -545,10 +592,7 @@
       return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
     });
   }
-  function todayYmd() {
-    var d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
+  function todayYmd() { return Tracker.localDate(); }
   function parseYmd(ymd) {
     var p = String(ymd || "").split("-");
     if (p.length !== 3) return null;
@@ -732,8 +776,8 @@
     if (currentTab === "stats") renderStats();
     if (currentTab === "settings") renderSettings();
   }
-  function visitsSorted() {
-    return state.visits.slice().sort(function (a, b) {
+  function visitsSorted(includeFuture=false) {
+    return (includeFuture ? state.visits.slice() : Tracker.actual(state.visits)).sort(function (a, b) {
       if (a.date === b.date) return (b.createdAt || "").localeCompare(a.createdAt || "");
       return b.date.localeCompare(a.date);
     });
@@ -785,7 +829,7 @@
   }
   function visitCounts() {
     var map = {};
-    (state.visits || []).forEach(function (v) {
+    Tracker.actual(state.visits).forEach(function (v) {
       if (v && v.date) map[v.date] = (map[v.date] || 0) + 1;
     });
     return map;
@@ -798,7 +842,7 @@
   }
   function visitRowHtml(v) {
     var l = getLounge(v.loungeId);
-    var bits = [formatDate(v.date), v.flightNo].filter(Boolean).join(" · ");
+    var bits = [v.date>todayYmd()?copy("Future · excluded","未來日期 · 未計入"):"", formatDate(v.date), v.flightNo].filter(Boolean).join(" · ");
     var where = l ? (l.airport + " · " + cityName(l)) : "";
     return '<div class="swipe-row" data-swipe="visit:' + esc(v.id) + '">' +
       '<button type="button" class="swipe-delete" data-delete-visit="' + esc(v.id) + '">' + esc(t("common.delete")) + "</button>" +
@@ -859,9 +903,26 @@
     var root = document.getElementById("view-visits");
     var today = todayYmd();
     var counts = visitCounts();
-    var all = visitsSorted();
+    var all = visitsSorted(true);
     var html = '<div class="view-inner visits-layout">';
-    html+=journey(all)
+    html+=journey(Tracker.actual(all))
+    const future = all.filter((v) => v.date > today);
+    if (future.length)
+      html +=
+        '<details class="future"><summary>' +
+        copy("Review future visits", "檢查未來到訪") +
+        " · " +
+        future.length +
+        '</summary><p class="hint">' +
+        copy(
+          "Excluded from actuals until the visit date. Select a visit to correct it.",
+          "到訪日期前不會計入實際次數。選擇記錄可更正日期。",
+        ) +
+        "</p>" +
+        future
+          .map((v) => action("future", v.date + " · " + loungeName(getLounge(v.loungeId)), v.id))
+          .join("") +
+        "</details>";
     if(state.settings.view!=="Calendar"){
       let month=""
       for(const v of all){
@@ -1019,7 +1080,7 @@
         if (existing) {
           sheet.querySelector("#delete-visit").addEventListener("click", function () {
             state.visits = state.visits.filter(function (x) { return x.id !== v.id; });
-            save();
+            if (!save()) return false;
             closeSheet();
             render();
             toast(t("visits.deleted"));
@@ -1030,6 +1091,7 @@
         var loungeId = sheet.dataset.loungeId || "";
         var date = sheet.querySelector("#visit-date").value;
         if (!loungeId || !date) { toast(t("common.required")); return false; }
+        if(date>todayYmd()&&(!existing||date!==v.date)&&!confirm(copy("Save a future visit? It will be excluded from actuals until its date.","儲存未來到訪嗎？到訪日期前不會計入實際次數。")))return false;
         var rec = {
           ...v,...visitValues(sheet,v),id: v.id || uid(),
           loungeId: loungeId,
@@ -1047,7 +1109,7 @@
         if(rec.guests!=null&&(!Number.isSafeInteger(rec.guests)||rec.guests<0)){toast(L("Guests must be a non-negative whole number"));return false}
         if (existing) state.visits = state.visits.map(function (x) { return x.id === rec.id ? rec : x; });
         else state.visits.push(rec);
-        save();
+        if (!save()) return false;
         toast(t("visits.saved"));
         return true;
       }
@@ -1182,7 +1244,7 @@
           sheet.querySelector("#delete-custom").addEventListener("click", function () {
             if (!confirm(t("settings.deleteCustom"))) return;
             state.customLounges = state.customLounges.filter(function (x) { return x.id !== l.id; });
-            save();
+            if (!save()) return false;
             closeSheet();
             render();
           });
@@ -1202,7 +1264,7 @@
         });
         if (existing) state.customLounges = state.customLounges.map(function (x) { return x.id === rec.id ? rec : x; });
         else state.customLounges.push(rec);
-        save();
+        if (!save()) return false;
         if (onCreated) onCreated(rec.id);
         return true;
       }
@@ -1312,7 +1374,7 @@
         if (existing) {
           sheet.querySelector("#delete-spend").addEventListener("click", function () {
             state.spends = state.spends.filter(function (x) { return x.id !== s.id; });
-            save();
+            if (!save()) return false;
             closeSheet();
             render();
             toast(t("cost.deleted"));
@@ -1339,7 +1401,7 @@
         if(existing&&rec.equivalent!=null&&(s.unit!==rec.unit||s.amount!==amount||s.currency!==rec.currency)&&!confirm((isZh()?"確認將 ":"Confirm ")+rec.equivalent+" "+rec.unit+(isZh()?" 用於此交易嗎？":" for this transaction?")))return false
         if (existing) state.spends = state.spends.map(function (x) { return x.id === rec.id ? rec : x; });
         else state.spends.push(rec);
-        save();
+        if (!save()) return false;
         toast(t("cost.saved"));
         return true;
       }
@@ -1400,7 +1462,7 @@
   }
   function allTimeUniqueIds() {
     var u = {};
-    state.visits.forEach(function (v) { u[v.loungeId] = true; });
+    Tracker.actual(state.visits).forEach(function (v) { u[v.loungeId] = true; });
     return u;
   }
   function longestMonthStreak(monthsSorted) {
@@ -1469,7 +1531,7 @@
   }
   function renderStats() {
     var root = document.getElementById("view-stats");
-    var years = Array.from(new Set(state.visits.map(function (v) { return yearOf(v.date); }).filter(Boolean))).sort();
+    var years = Array.from(new Set(Tracker.actual(state.visits).map(function (v) { return yearOf(v.date); }).filter(Boolean))).sort();
     const selected=insightYear
     const st=computeStats(selected,filteredVisits())
     let html='<div class="view-inner">'+insights(st,years)
@@ -1493,7 +1555,7 @@
     html += '<div class="section-title">' + esc(t("stats.byMonth")) + '</div><div class="card month-chart">' + monthChart(st.monthCounts, selected) + "</div>";
     html += '<div class="section-title">' + esc(t("stats.rankingLounges")) + '</div><div class="card bar-list">' + barList(st.loungeRank.slice(0, 8)) + "</div>";
     html += '<div class="section-title">' + esc(t("stats.rankingAirports")) + '</div><div class="card bar-list">' + barList(st.airportRank) + "</div>";
-    var badges = badgeDefs(allTimeUniqueIds(), state.visits.length, state.spends.length);
+    var badges = badgeDefs(allTimeUniqueIds(), Tracker.actual(state.visits).length, state.spends.length);
     html += '<div class="section-title">' + esc(t("stats.badges")) + '</div><div class="card badges">';
     badges.forEach(function (b) {
       html += '<span class="award' + (b.earned ? " is-earned" : "") + (b.gold && b.earned ? " gold" : "") + '">' +
@@ -1575,16 +1637,16 @@
     html += '<input type="file" id="import-file" accept="application/json,.json" hidden>';
     html += "</div>";
     root.innerHTML = html;
-    root.querySelector("#set-currency").addEventListener("change", function (e) { state.settings.currency = e.target.value; save(); });
-    root.querySelector("#set-tier").addEventListener("change", function (e) { state.settings.currentTier = e.target.value; save(); });
+    root.querySelector("#set-currency").addEventListener("change", function (e) { state.settings.currency = e.target.value; if (!save()) return false; });
+    root.querySelector("#set-tier").addEventListener("change", function (e) { state.settings.currentTier = e.target.value; if (!save()) return false; });
     root.querySelector("#set-year").addEventListener("change", function (e) {
       var y = parseInt(e.target.value, 10);
-      if (y >= 2000 && y <= 2100) { state.settings.targetYear = y; save(); }
+      if (y >= 2000 && y <= 2100) { state.settings.targetYear = y; if (!save()) return false; }
     });
     root.querySelector("#set-target").addEventListener("change", function (e) {
       var v = e.target.value;
       state.settings.targetSpend = v === "" ? null : (isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
-      save();
+      if (!save()) return false;
     });
   }
   function settingRow(kind, value, label, on) {
@@ -1607,30 +1669,183 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
     if (confirm(L("Did the backup finish downloading?"))) {
       state.settings.backup=nowIso();
-      save();
+      if (!save()) return false;
       render();
       toast(t("settings.exported"));
     }
   }
   function importJsonFile(file) {
     if (!file) return;
-    var reader = new FileReader();
-    reader.onload = function () {
+    const reader = new FileReader();
+    reader.onerror = () => toast(t("settings.importBad"));
+    reader.onload = () => {
       try {
-        var payload = JSON.parse(String(reader.result || ""));
-        const data=migrate(payload)
-        const counts=d=>[d.visits.length,d.customLounges.length,d.spends.length,d.cycles.length].join(" / ")
-        if(!confirm(L("Replace all data and settings? Visits / custom lounges / costs / memberships")+ (isZh()?"\n目前 ":"\nCurrent ")+counts(state)+(isZh()?"\n匯入 ":"\nIncoming ")+counts(data)))return
-        localStorage.setItem(liveKey+"-previous",snapshot)
-        state=data;membership=selectedCycle="";forecast=0;insightYear=yearOf(todayYmd())
-        save();
-        render();
-        toast(t("settings.imported"));
-      } catch (err) {
+        previewRestore(migrate(JSON.parse(reader.result)));
+      } catch {
         toast(t("settings.importBad"));
       }
     };
     reader.readAsText(file);
+  }
+  function previewRestore(incoming) {
+    const initial = snapshot;
+    const plan = Tracker.planMerge(state, incoming);
+    const labels = {
+      cycles: L("Membership"),
+      customLounges: t("settings.custom"),
+      visits: L("Visits"),
+      spends: copy("Acquisition costs", "會籍成本"),
+    };
+    const today = todayYmd();
+    const future = (rows) => rows.filter((v) => v.date > today).length;
+    const conflictHtml = plan.conflicts
+      .map(({ group, original, incoming, fields }, i) => {
+        const show = (row) =>
+          fields.map((key) => line(key, JSON.stringify(row[key]) ?? "—")).join("");
+        return panel(
+          "<h3>" +
+            esc(labels[group] + " · " + original.id) +
+            "</h3>" +
+            "<b>" +
+            copy("On device", "本機") +
+            "</b>" +
+            show(original) +
+            "<b>" +
+            copy("Backup", "備份") +
+            "</b>" +
+            show(incoming) +
+            select(
+              "resolve-" + i,
+              copy("Use record", "採用記錄"),
+              [
+                ["", copy("Choose…", "請選擇…")],
+                ["local", copy("On device", "本機")],
+                ["incoming", copy("Backup", "備份")],
+              ],
+              "",
+            ),
+        );
+      })
+      .join("");
+    const summary = Tracker.groups
+      .map((group) => {
+        const n = plan.counts[group];
+        return line(labels[group], [n.added, n.identical, n.conflicts].join(" / "));
+      })
+      .join("");
+    const replacement = Tracker.groups
+      .map((group) => line(labels[group], state[group].length + " → " + incoming[group].length))
+      .join("");
+    openSheet({
+      title: copy("Restore preview", "還原預覽"),
+      saveLabel: copy("Review", "確認"),
+      body:
+        select(
+          "restore-mode",
+          copy("Import", "匯入方式"),
+          [
+            ["merge", copy("Merge", "合併")],
+            ["replace", copy("Replace", "取代")],
+          ],
+          "merge",
+        ) +
+        '<p class="hint">' +
+        copy("Future visits in file (excluded from actuals)", "檔案中的未來到訪（不計入實際次數）") +
+        " · " +
+        future(incoming.visits) +
+        "</p>" +
+        '<section id="merge-preview"><p>' +
+        copy(
+          "Keep device settings and combine favourites. Choose which complete record to keep for each conflict.",
+          "保留本機設定並合併最愛。每項衝突須選擇保留哪一份完整記錄。",
+        ) +
+        "</p>" +
+        "<h3>" +
+        copy("New / identical / conflicting", "新增／相同／衝突") +
+        "</h3>" +
+        panel(
+          summary +
+            line(
+              copy("New favourites", "新增最愛"),
+              plan.favorites.length - new Set(state.favorites).size,
+            ),
+        ) +
+        conflictHtml +
+        "</section>" +
+        '<section id="replace-preview" hidden><p>' +
+        copy(
+          "Replace all records, favourites and settings with the backup.",
+          "用備份取代所有記錄、最愛及設定。",
+        ) +
+        "</p>" +
+        panel(
+          replacement +
+            line(L("Favourites"), state.favorites.length + " → " + incoming.favorites.length),
+        ) +
+        "</section>" +
+        '<p class="hint">' +
+        copy(
+          "A recovery copy of the current data will replace the previous restore point.",
+          "目前資料將成為新的還原副本，取代上次的還原點。",
+        ) +
+        "</p>",
+      onMount() {
+        by("restore-mode").onchange = () => {
+          by("merge-preview").hidden = value("restore-mode") === "replace";
+          by("replace-preview").hidden = !by("merge-preview").hidden;
+        };
+      },
+      onSave() {
+        if (initial !== snapshot) {
+          toast(copy("Data changed. Reopen this file.", "資料已更改，請重新開啟檔案。"));
+          return false;
+        }
+        const replace = value("restore-mode") === "replace";
+        let candidate = incoming;
+        if (!replace) {
+          const choices = plan.conflicts.map((_, i) => value("resolve-" + i));
+          const missing = choices.indexOf("");
+          if (missing !== -1) {
+            by("resolve-" + missing).focus();
+            toast(copy("Resolve every conflict first.", "請先處理所有衝突。"));
+            return false;
+          }
+          try {
+            candidate = Tracker.merge(state, incoming, choices, presets());
+          } catch {
+            toast(
+              copy(
+                "Incompatible choices. Check membership periods and linked visits.",
+                "選擇不相容。請檢查會籍有效期及相關到訪。",
+              ),
+            );
+            return false;
+          }
+        }
+        if (!replace && JSON.stringify(candidate) === snapshot) {
+          toast(copy("No changes to merge.", "沒有需要合併的變更。"));
+          return true;
+        }
+        const question = replace
+          ? copy("Replace all data and settings?", "取代所有資料及設定嗎？")
+          : copy("Apply merge with these choices?", "按以上選擇合併嗎？");
+        if (!confirm(question)) return false;
+        if (!save(candidate, true)) return false;
+        resetSelection();
+        toast(t("settings.imported"));
+        return true;
+      },
+    });
+  }
+  function resetSelection() {
+    membership = selectedCycle = airport = "";
+    filter = "All";
+    forecast = 0;
+    insightYear = yearOf(todayYmd());
+    selectedYmd = null;
+    calCursor = "";
+    clearTimeout(undoTimer);
+    by("toast-root").replaceChildren();
   }
   function clearAll() {
     if (!confirm(t("settings.clearConfirm"))) return;
@@ -1639,11 +1854,13 @@
     state = migrate(defaultState());
     state.settings.lang = langKeep;
     state.settings.currency = curKeep;
-    save();
+    if (!save()) return false;
+    resetSelection();
     render();
     toast(t("settings.cleared"));
   }
   function openSheet(opts) {
+    by("toast-root").querySelectorAll(".notice").forEach(el=>el.remove());
     var root = document.getElementById("sheet-root");
     var backdrop = document.createElement("div");
     backdrop.className = "sheet-backdrop";
@@ -1834,12 +2051,12 @@
     var rec = state.visits.find(function (x) { return x.id === id; });
     if (!rec) return;
     state.visits = state.visits.filter(function (x) { return x.id !== id; });
-    save();
+    if (!save()) return false;
     closeAllSwipes();
     render();
     showUndoToast(t("visits.deletedUndo"), function () {
       state.visits.push(rec);
-      save();
+      if (!save()) return false;
       render();
     });
   }
@@ -1847,12 +2064,12 @@
     var rec = state.spends.find(function (x) { return x.id === id; });
     if (!rec) return;
     state.spends = state.spends.filter(function (x) { return x.id !== id; });
-    save();
+    if (!save()) return false;
     closeAllSwipes();
     render();
     showUndoToast(t("visits.deletedUndo"), function () {
       state.spends.push(rec);
-      save();
+      if (!save()) return false;
       render();
     });
   }
@@ -1966,7 +2183,7 @@
     var langBtn = e.target.closest("[data-set-lang]");
     if (langBtn) {
       state.settings.lang = langBtn.getAttribute("data-set-lang");
-      save();
+      if (!save()) return false;
       render();
       return;
     }
@@ -2108,9 +2325,9 @@
       state.settings.network,
     );
   function passport() {
-    const list = network(),
-      p = Tracker.collection(state.visits, list),
-      seen = new Set(state.visits.map((v) => v.loungeId));
+    const list = network(), actual=Tracker.actual(state.visits),
+      p = Tracker.collection(actual, list),
+      seen = new Set(actual.map((v) => v.loungeId));
     const airports = [...new Set(list.map((l) => l.airport))].sort();
     if (!airports.includes(airport)) airport = "";
     const shown = list.filter(
@@ -2232,10 +2449,9 @@
           return false;
         }
         if(state.visits.some(v=>!v.cycle&&Tracker.covers(rec,v)&&cycles.some(x=>x.id!==rec.id&&Tracker.covers(x,v)))&&!confirm(L("Overlapping visits will be excluded until assigned. Continue?")))return false;
-        state.cycles = cycles;
+        if(!save({...state,cycles}))return false;
         selectedCycle = rec.id;
         forecast = 0;
-        save();
         return true;
       },
     });
@@ -2263,6 +2479,7 @@
   function economics() {
     const c = current();
     let html = heading(L("Status cost")) + (c?"":action("new", "＋ Add membership"));
+    if (!c && state.spends.length) return html + onboarding(c);
     if (!c)
       return (
         html +
@@ -2276,7 +2493,7 @@
       n = r.eligible.length,
       m = (x) => cash(c, x);
     html +=
-      cycleSelect("cycle", c.id) +
+      cycleSelect("cycle", c.id) + onboarding(c) +
 
       `<section class="jade">${L("Average cost per lounge visit")}<h2>${m(r.average)}</h2>${c.start} – ${c.end} · ${days?(isZh()?"餘下 "+days+" 日":days+" days left"):(isZh()?"已到期":"Expired")}</section>`;
     html += panel(
@@ -2360,7 +2577,8 @@
       html +
       "<h3>"+L("Cycle comparison")+"</h3>" +
       panel(comparison()) +
-      action("addCost", "＋ Add acquisition cost")
+      action("addCost", "＋ Add acquisition cost")+
+      action("remove-cycle",copy("Remove membership","移除會籍"),"","remove-link")
     );
   }
   function filteredVisits() {
@@ -2511,7 +2729,7 @@
   function recovery() {
     return [
       [STORAGE_KEY, "Export original v1"],
-      [liveKey + "-previous", "Export pre-restore copy"],
+      [previousKey, "Export pre-restore copy"],
       [liveKey, "Export current raw data"],
     ]
       .filter(([k]) => {try{return localStorage.getItem(k)!=null}catch{return false}})
@@ -2554,7 +2772,7 @@
     };
     if (Object.hasOwn(keys, id)) {
       state.settings[keys[id]] = id === "mode" ? v === "Advanced" : v;
-      save();
+      if (!save()) return false;
     } else if (id === "airport") airport = v;
     else if (id === "year") insightYear = v;
     else if (id === "membership") membership = v;
@@ -2580,6 +2798,8 @@
         return openVisitSheet();
       case "addCost":
         return openSpendSheet();
+      case "assign-costs":return assignPastCosts();
+      case "remove-cycle":return removeMembership();
       case "manage":
         return setTab("cost");
       case "new":
@@ -2588,7 +2808,7 @@
         return editCycle(current());
       case "view":
         state.settings.view = arg;
-        save();
+        if (!save()) return false;
         break;
       case "filter":
         filter = arg;
@@ -2596,7 +2816,7 @@
       case "custom":
         return openCustomLoungeSheet(() => {
           state.settings.network = "Personal";
-          save();
+          if (!save()) return false;
         });
       case "detail":
         return detail(arg);
@@ -2604,42 +2824,282 @@
         state.favorites = state.favorites.includes(arg)
           ? state.favorites.filter((x) => x !== arg)
           : [...state.favorites, arg];
-        save();
+        if (!save()) return false;
         closeSheet();
         break;
+      case "future":return openVisitSheet(state.visits.find(v=>v.id===arg));
       case "review": {
         const v = state.visits.find((v) => v.id === arg);
         if (state.settings.advanced) return openVisitSheet(v);
         if (confirm((isZh()?"只分配給 ":"Assign only to ") + cycleLabel(current().id) + "?")) {
           v.cycle = current().id;
-          save();
+          if (!save()) return false;
         }
         break;
       }
       case "wrap":
         return wrapped();
-      case "recover":
-        return download(
-          "data:application/json;charset=utf-8," +
-            encodeURIComponent(localStorage.getItem(arg)),
-          arg + ".json",
-        );
+      case "recover":return exportRaw(arg);
     }
     render();
   });
+  function oldCosts() {
+    return spendsSorted().filter((r) => !r.cycle);
+  }
+  function onboarding(c) {
+    const n = state.spends.filter(r=>!r.cycle).length;
+    if (!n) return "";
+    return panel(
+      line(copy("Unassigned costs", "未分配成本"), n) +
+        '<p class="hint">' +
+        (c
+          ? copy(
+              "Select past transactions by date. Only confirmed selections count toward a membership.",
+              "按日期選擇交易。只有已確認的項目才會計入會籍成本。",
+            )
+          : copy(
+              "Start with your programme, tier and validity dates. Assign past costs separately after setup.",
+              "先設定會籍計劃、級別及有效期，再自行分配過往成本。",
+            )) +
+        "</p>" +
+        (c
+          ? action("assign-costs", copy("Assign past costs", "分配過往成本"))
+          : ""),
+    );
+  }
+  function assignPastCosts() {
+    const rows = oldCosts();
+    const list = rows
+      .map(
+        (r, i) =>
+          `<label class="batch-row"><input type="checkbox" value="${i}"><span>${esc(r.description || r.id)}<small>${esc(formatDate(r.date))} · ${esc(cash(r, r.amount))}</small></span></label>`,
+      )
+      .join("");
+    openSheet({
+      title: copy("Assign past costs", "分配過往成本"),
+      saveLabel: copy("Review", "確認"),
+      body:
+        cycleSelect("batch-cycle", current().id) +
+        input("batch-from", copy("From", "由"), "", "date") +
+        input("batch-to", copy("Through", "至"), "", "date") +
+        '<p class="hint">' +
+        copy(
+          "Filter by transaction date, including costs before validity. Changing dates clears the selection.",
+          "按交易日期篩選，可包括生效前的成本。更改日期會清除已選項目。",
+        ) +
+        "</p>" +
+        '<label class="batch-row"><input type="checkbox" id="batch-all">' +
+        copy("Select all shown", "選擇全部顯示項目") +
+        '</label><p role="status" id="selected-count"></p><div class="group" id="batch-list">' +
+        list +
+        "</div>",
+      onMount(sheet) {
+        const boxes = [...sheet.querySelectorAll("#batch-list input")];
+        const all = by("batch-all");
+        function count() {
+          const visible = boxes.filter((box) => !box.parentElement.hidden);
+          const selected = visible.filter((box) => box.checked);
+          all.checked = visible.length > 0 && visible.length === selected.length;
+          all.indeterminate = selected.length > 0 && !all.checked;
+          all.disabled = !visible.length;
+          by("selected-count").textContent =
+            copy("Selected", "已選") +
+            " · " +
+            selected.length +
+            " / " +
+            visible.length;
+        }
+        function filterDates() {
+          const from = value("batch-from"),
+            to = value("batch-to");
+          by("batch-to").min = from;
+          boxes.forEach((box, i) => {
+            const date = rows[i].date;
+            box.parentElement.hidden = date < from || !!(to && date > to);
+            box.checked = false;
+          });
+          count();
+        }
+        by("batch-from").oninput = by("batch-to").oninput = filterDates;
+        by("batch-list").onchange = count;
+        all.onchange = () => {
+          boxes.forEach(
+            (box) => (box.checked = !box.parentElement.hidden && all.checked),
+          );
+          count();
+        };
+        filterDates();
+      },
+      onSave(sheet) {
+        const target = value("batch-cycle");
+        const selected = [...sheet.querySelectorAll("#batch-list input:checked")]
+          .filter((box) => !box.parentElement.hidden)
+          .map((box) => rows[box.value]);
+        if (!selected.length) {
+          toast(copy("Choose at least one cost.", "請選擇至少一筆成本。"));
+          return false;
+        }
+        const sums = sumsByCurrency(selected);
+        const totals = Object.keys(sums)
+          .map((currency) => cash({ currency }, sums[currency]))
+          .join(" · ");
+        const prompt =
+          copy("Assign selected costs to ", "將所選成本分配至 ") +
+          cycleLabel(target) +
+          "?\n" +
+          selected.length +
+          copy(" transactions", " 筆交易") +
+          " · " +
+          totals +
+          "\n" +
+          copy(
+            "Foreign amounts require confirmed conversions.",
+            "外幣金額需要確認換算。",
+          );
+        if (!confirm(prompt)) return false;
+        const next = Tracker.assignCosts(
+          state,
+          selected.map((row) => row.id),
+          target,
+        );
+        if (!save(next)) return false;
+        selectedCycle = target;
+        forecast = 0;
+        toast(copy("Costs assigned", "成本已分配"));
+        return true;
+      },
+    });
+  }
+  function removeMembership() {
+    const source = current();
+    const other = state.cycles.filter((c) => c.id !== source.id);
+    const linked = {
+      visits: state.visits.filter((r) => r.cycle === source.id),
+      spends: state.spends.filter((r) => r.cycle === source.id),
+      primary: state.settings.primary === source.id ? [source] : [],
+    };
+    const labels = {
+      visits: copy("Linked visits", "已連結到訪"),
+      spends: copy("Linked costs", "已連結成本"),
+      primary: copy("Default membership", "預設會籍"),
+    };
+    const keys = Object.keys(linked).filter((k) => linked[k].length);
+    const prompts = keys
+      .map((key) => {
+        const eligible = other.filter(
+          (c) =>
+            key !== "visits" || linked.visits.every((v) => Tracker.covers(c, v)),
+        );
+        return select(
+          "move-" + key,
+          labels[key] + " · " + linked[key].length,
+          [
+            ["", copy("Choose…", "請選擇…")],
+            ["@clear", copy("Leave unassigned", "取消分配")],
+            ...eligible.map((c) => [c.id, cycleLabel(c.id)]),
+          ],
+          "",
+        );
+      })
+      .join("");
+    openSheet({
+      title: copy("Remove membership", "移除會籍"),
+      saveLabel: copy("Review", "確認"),
+      body:
+        panel(
+          esc(cycleLabel(source.id)) +
+            "<p>" +
+            esc(source.start + " – " + source.end) +
+            "</p>",
+        ) +
+        "<p>" +
+        copy(
+          "The cycle, target and incremental cost will be removed. Visits and transactions will be kept.",
+          "將移除此週期、目標及額外成本。所有到訪及交易記錄均會保留。",
+        ) +
+        "</p>" +
+        prompts +
+        '<p class="hint">' +
+        copy(
+          "Visit destinations must cover every linked date. Essential mode may count unassigned visits in other valid cycles. Currency equivalents remain tied to their original currency.",
+          "到訪只可轉至涵蓋所有相關日期的會籍。基本模式可能把未分配的到訪計入其他有效週期。已確認的換算金額仍綁定原有貨幣。",
+        ) +
+        "</p>",
+      onSave() {
+        const targets = {};
+        const preview = [copy("Remove ", "移除 ") + cycleLabel(source.id) + "?"];
+        for (const key of keys) {
+          const choice = value("move-" + key);
+          if (!choice) {
+            by("move-" + key).focus();
+            toast(
+              copy(
+                "Choose a destination for every group.",
+                "請為每類記錄選擇處理方式。",
+              ),
+            );
+            return false;
+          }
+          targets[key] = choice === "@clear" ? "" : choice;
+          preview.push(
+            labels[key] +
+              " (" +
+              linked[key].length +
+              ") → " +
+              (cycleLabel(targets[key]) || L("Unassigned")),
+          );
+        }
+        const next = Tracker.removeCycle(state, source.id, targets);
+        for (const c of next.cycles) {
+          const before = Tracker.summary(state, c).eligible.length,
+            after = Tracker.summary(next, c).eligible.length;
+          if (before !== after)
+            preview.push(
+              cycleLabel(c.id) +
+                " · " +
+                L("Visits") +
+                " " +
+                before +
+                " → " +
+                after,
+            );
+        }
+        if (!confirm(preview.join("\n"))) return false;
+        if (!save(next)) return false;
+        selectedCycle = targets.visits || targets.spends || "";
+        if (membership === source.id) membership = "";
+        forecast = 0;
+        toast(copy("Membership removed", "會籍已移除"));
+        return true;
+      },
+    });
+  }
   function init() {
-    try{load()}catch(error){
-      if(!state) state=defaultState();
-      document.body.innerHTML=(isZh()
-        ? "<h1>無法載入資料</h1><p>原有記錄已保留。請匯出資料並檢查儲存空間後再試。</p>"
-        : "<h1>Unable to load data</h1><p>Original records retained. Export them and check storage before retrying.</p>")+recovery()
-      return
+    try {
+      load();
+    } catch (error) {
+      if (!state) state = defaultState();
+      document.body.innerHTML =
+        '<main class="view recovery"><div class="view-inner">' +
+        (isZh()
+          ? "<h1>無法載入資料</h1><p>原有記錄已保留。請匯出資料並檢查儲存空間後再試。</p>"
+          : "<h1>Unable to load data</h1><p>Original records retained. Export them and check storage before retrying.</p>") +
+        recovery() +
+        '<button class="primary" id="retry-storage">' +
+        copy("Retry", "重試") +
+        "</button></div></main>";
+      by("retry-storage").onclick = () => location.reload();
+      return;
     }
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render)
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
     document.getElementById("app").addEventListener("click", onClick);
-    window.addEventListener("scroll", function () {
-      if (swipeOpen) closeAllSwipes();
-    }, { passive: true });
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (swipeOpen) closeAllSwipes();
+      },
+      { passive: true },
+    );
     document.addEventListener("change", function (e) {
       if (e.target && e.target.id === "import-file") {
         importJsonFile(e.target.files && e.target.files[0]);

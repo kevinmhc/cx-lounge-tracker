@@ -984,3 +984,37 @@ details[open]>summary::before{transform:rotate(45deg)}
 .tab-label{font-size:11px}
 .pair{flex-wrap:wrap;column-gap:16px}
 .pair strong{margin-left:auto}
+.batch-row {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  align-items: center;
+  min-height: 48px;
+  cursor: pointer;
+}
+.batch-row + .batch-row { border-top: 1px solid var(--separator); }
+.batch-row input { width: 22px; height: 22px; min-height: 22px; accent-color: #1b5c52; flex: none; }
+.remove-link { display: block; width: 100%; color: var(--danger); margin: 8px 0; }
+#merge-preview .pair strong { white-space: pre-wrap; }
+#merge-preview .panel, #replace-preview .panel { overflow-wrap: anywhere; }
+#merge-preview h3 { margin-top: 0; }
+.future { margin: 8px 0; }
+.recovery { padding-top: var(--content-top); }
+input[type="checkbox"] {
+  -webkit-appearance: checkbox;
+  appearance: auto;
+  flex: none;
+  accent-color: #1b5c52;
+}
+.control:has(#batch-cycle), .control:has(select[id^="move-"]) {
+  display: grid;
+  gap: 0;
+  color: var(--secondary);
+}
+#batch-cycle, select[id^="move-"] {
+  width: 100%;
+  text-align: left;
+  color: var(--label);
+}
+.sheet:has(#batch-list) .control { margin-block: 8px; }
+.batch-row:has(input:checked) { background: var(--green-soft); }

@@ -25,7 +25,13 @@ const Tracker = (() => {
   const currency = (x) => typeof x === "string" && /^[A-Z]{3}$/.test(x);
   function migrate(input, defaults = {}, preset = []) {
     requireValid(input && (!input.app || input.app === "cx-lounge-tracker"));
-    const d = input.data ?? input;
+    const d = Object.hasOwn(input, "data") ? input.data : input;
+    requireValid(
+      d &&
+        typeof d === "object" &&
+        !Array.isArray(d) &&
+        !Object.hasOwn(d, "data"),
+    );
     requireValid(
       [1, 2].includes(d.version) &&
         d.settings &&
@@ -107,6 +113,7 @@ const Tracker = (() => {
           (!c.to || date(c.to)) &&
           (!c.from || !c.to || c.from <= c.to),
       );
+    requireValid(!s.primary || out.cycles.some((c) => c.id === s.primary));
     for (const r of [...out.visits, ...out.spends])
       requireValid(
         date(r.date) && (!r.cycle || out.cycles.some((c) => c.id === r.cycle)),
@@ -136,6 +143,99 @@ const Tracker = (() => {
       requireValid(l.name && l.airport && !preset.some((p) => p.id === l.id));
     return out;
   }
+  // Fields are scalar in the current schema. Compare values independently of JSON key order.
+  const groups = ["cycles", "customLounges", "visits", "spends"];
+  function planMerge(local, incoming) {
+    const additions = {},
+      conflicts = [],
+      counts = {};
+    for (const group of groups) {
+      const existing = new Map(local[group].map((row) => [row.id, row]));
+      additions[group] = [];
+      const tally = (counts[group] = { added: 0, identical: 0, conflicts: 0 });
+      for (const row of incoming[group]) {
+        const original = existing.get(row.id);
+        if (!original) {
+          additions[group].push(row);
+          tally.added++;
+          continue;
+        }
+        const fields = [
+          ...new Set([...Object.keys(original), ...Object.keys(row)]),
+        ].filter((k) => original[k] !== row[k]);
+        if (fields.length) {
+          tally.conflicts++;
+          conflicts.push({ group, original, incoming: row, fields });
+        } else tally.identical++;
+      }
+    }
+    const favorites = [...new Set([...local.favorites, ...incoming.favorites])];
+    return { counts, conflicts, additions, favorites };
+  }
+  function merge(local, incoming, choices, preset = []) {
+    const plan = planMerge(local, incoming);
+    requireValid(choices.length === plan.conflicts.length);
+    const result = { ...local, favorites: plan.favorites };
+    const replacements = new Map();
+    plan.conflicts.forEach(({ group, incoming }, i) => {
+      requireValid(["local", "incoming"].includes(choices[i]));
+      if (choices[i] === "incoming")
+        replacements.set(group + ":" + incoming.id, incoming);
+    });
+    for (const group of groups) {
+      result[group] = local[group]
+        .map((row) => replacements.get(group + ":" + row.id) ?? row)
+        .concat(plan.additions[group]);
+    }
+    // A chosen cycle may no longer cover a visit from the other file.
+    return migrate(result, {}, preset);
+  }
+  function assignCosts(d, ids, target) {
+    const selected = new Set(ids);
+    requireValid(
+      selected.size > 0 &&
+        selected.size === ids.length &&
+        d.cycles.some((c) => c.id === target),
+    );
+    const spends = d.spends.map((row) => {
+      if (!selected.delete(row.id)) return row;
+      requireValid(!row.cycle);
+      return { ...row, cycle: target };
+    });
+    requireValid(!selected.size);
+    return migrate({ ...d, spends });
+  }
+  // Require a separate explicit destination for each type of linked data.
+  // Empty string means clear the association. Undefined never clears anything.
+  function removeCycle(d, source, targets) {
+    const cycles = d.cycles.filter((c) => c.id !== source);
+    requireValid(cycles.length === d.cycles.length - 1);
+    function destination(key) {
+      const target = targets[key];
+      requireValid(target === "" || cycles.some((c) => c.id === target));
+      return target;
+    }
+    const result = { ...d, cycles, settings: { ...d.settings } };
+    for (const group of ["visits", "spends"]) {
+      result[group] = d[group].map((row) =>
+        row.cycle !== source ? row : { ...row, cycle: destination(group) },
+      );
+    }
+    if (d.settings.primary === source)
+      result.settings.primary = destination("primary");
+    return migrate(result);
+  }
+  function localDate() {
+    const d = new Date();
+    return [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, "0"),
+      String(d.getDate()).padStart(2, "0"),
+    ].join("-");
+  }
+  function actual(visits, today = localDate()) {
+    return visits.filter((v) => v.date <= today);
+  }
   function calculate(cost, n, target, extra = 0) {
     requireValid(
       (cost == null || money(cost)) &&
@@ -155,8 +255,8 @@ const Tracker = (() => {
     };
   }
   const covers = (c, v) => c.start <= v.date && v.date <= c.end;
-  function summary(d, c, extra = 0) {
-    const within = d.visits.filter((v) => covers(c, v));
+  function summary(d, c, extra = 0, today = localDate()) {
+    const within = actual(d.visits, today).filter((v) => covers(c, v));
     const review = within.filter(
       (v) => !v.cycle && d.cycles.filter((x) => covers(x, v)).length > 1,
     );
@@ -203,6 +303,13 @@ const Tracker = (() => {
     };
   }
   return {
+    groups,
+    planMerge,
+    merge,
+    assignCosts,
+    removeCycle,
+    localDate,
+    actual,
     membershipMethods,
     migrate,
     calculate,
