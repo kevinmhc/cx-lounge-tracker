@@ -103,3 +103,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Updated only the annual poster preview and export. The original local artwork uses layered jade hills, a warm white field for the figures and a champagne flight path. No airline logos, downloadable fonts or external services were added.
 - The [Traditional Chinese poster](tests/previews/zh-wrapped.png) prefers PingFang TC and the [English poster](tests/previews/wrapped.png) prefers Helvetica Neue. Synthetic WebKit samples use available system fallbacks. Exact type rendering on a physical iPhone still needs review.
 - Both Node suites passed (14 cases). Chromium and WebKit passed tests/browser.py including font selection, privacy toggles, PNG download, offline persistence and worker update. Chromium passed the selected axe checks. Verified 1080 × 1920 WebKit downloads in both languages for default, financial and hidden personal details.
+
+### Wrapped type review · shell v29
+
+- Increased the title, main visit count and featured lounge to bold, the year and other counts to semibold and captions to medium in both languages. Kept the landscape and all privacy options. Updated both sample exports for visual review.
+- Rechecked all 14 Node cases, Chromium and WebKit browser suites and the selected Chromium axe checks. All passed. Verified dimensions of all six WebKit PNG exports at 1080 × 1920. Physical iPhone retest pending.

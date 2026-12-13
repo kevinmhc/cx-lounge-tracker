@@ -2913,18 +2913,18 @@
           const font = isZh()
             ? '"PingFang TC", "PingFang HK", "Noto Sans CJK HK", "Noto Sans CJK TC", system-ui, sans-serif'
             : '"Helvetica Neue", "Helvetica", "Arial", system-ui, sans-serif';
-          function write(text, x, y, size, color, maxWidth, weight=400) {
+          function write(text, x, y, size, color, maxWidth, weight=500) {
             ctx.fillStyle = color;
             ctx.font = weight+" "+size+"px "+font;
             lines.push(String(text));
             ctx.fillText(text, x, y, maxWidth);
           }
           ctx.textAlign = "left";
-          write(insightYear, 77, 180, 123, jade, 600, 300);
-          write(L("Lounge Wrapped"), 78, 294, 94, deep, 750, 500);
+          write(insightYear, 77, 180, 123, jade, 600, 650);
+          write(L("Lounge Wrapped"), 78, 294, 94, deep, 750, 700);
           ctx.textAlign = "center";
-          write(st.total, 540, 965, 288, ivory, 920, 300);
-          write(L("Lounge visits"), 540, 1058, 59, ivory, 920);
+          write(st.total, 540, 965, 288, ivory, 920, 700);
+          write(L("Lounge visits"), 540, 1058, 59, ivory, 920, 600);
           const offset = personal ? 0 : 104;
           const metrics = [
             [st.uniqueCount, L("Lounges")],
@@ -2933,7 +2933,7 @@
           ];
           metrics.forEach(([value,label], i) => {
             const x = 210+i*330;
-            write(value, x, 1282+offset, personal ? 104 : 118, jade, 275, 300);
+            write(value, x, 1282+offset, personal ? 104 : 118, jade, 275, 650);
             write(label, x, 1351+offset, 44, secondary, 291);
             if (i<2) {
               ctx.fillStyle = "#cbdad5";
@@ -2947,13 +2947,13 @@
             ctx.fillStyle = champagne;
             ctx.fillRect(482,1405+gap/2,116,4);
             write(label+"  ·  "+percent(top.count,st.total), 540, 1480+gap, 42, secondary, 920);
-            write(rankingLabel(lounge), 540, 1570+gap, 78, deep, 920, 500);
+            write(rankingLabel(lounge), 540, 1570+gap, 78, deep, 920, 700);
             const awards = earned.filter(b => b.id !== "runner" || financial).reverse().slice(0,2);
             write(awards.map(b=>t("badge."+b.id)).join("   ·   "), 540, 1640+gap*1.5, 40, secondary, 930);
           }
           if (financial) {
             write(cycleLabel(cycle.id),540,1712,36,secondary,910);
-            write(cash(cycle,result.average)+copy(" / visit · full cycle","／次 · 完整會籍週期"),540,1772,44,deep,930,500);
+            write(cash(cycle,result.average)+copy(" / visit · full cycle","／次 · 完整會籍週期"),540,1772,44,deep,930,600);
           }
           ctx.fillStyle = "#cbdad5";
           ctx.fillRect(80,1820,920,2);
