@@ -13,7 +13,7 @@
       "app.name": "CX Lounge Tracker",
       "header.eyebrow": "Cathay Pacific",
       "tab.visits": "Visits",
-      "tab.cost": "Lounge Cost",
+      "tab.cost": "Cost",
       "tab.stats": "Insights",
       "tab.settings": "Settings",
       "visits.title": "Visits",
@@ -158,7 +158,7 @@
     "app.name": "國泰貴賓室記錄",
     "header.eyebrow": "國泰航空",
     "tab.visits": "到訪",
-    "tab.cost": "貴賓室成本",
+    "tab.cost": "成本",
     "tab.stats": "洞察",
     "tab.settings": "設定",
     "visits.title": "到訪記錄",
@@ -2712,13 +2712,29 @@
       [true, "Creature of Comfort","熟悉的角落",
         copy(`You returned to familiar lounges on ${n-st.uniqueCount} of ${n} visits.`,`${n} 次到訪之中，有 ${n-st.uniqueCount} 次重訪熟悉的貴賓室。`)]
     ];
-    const [,en,zh,reason] = rules.find(rule => rule[0]);
+    const match = rules.findIndex(rule => rule[0]);
+    const [,en,zh,reason] = rules[match];
     const title = n < 5 ? copy("Taking shape","旅程初現") : copy(en,zh);
     const detail = n < 5 ? copy(`${n} of 5 visits recorded for this profile.`,`旅人檔案需要 5 次到訪，已記錄 ${n} 次。`) : reason;
-    const rulesText = copy("After 5 visits, the first match wins. First Class Regular requires ≥50% First-only visits. Creature of Comfort requires ≥60% at one lounge. Home Hub Loyalist requires ≥60% at HKG. Global Nomad needs 5 airports. Lounge Explorer needs at least half as many distinct lounges as visits. Otherwise repeat visits give Creature of Comfort.",
-      "篩選後滿 5 次到訪，依次取首個符合條件的類型。頭等貴賓室常客（純頭等佔至少一半）、熟悉的角落（同一貴賓室佔至少六成）、香港樞紐常客（香港佔至少六成）、環球旅人（至少 5 個機場）、貴賓室探索家（不同貴賓室數達到訪次數一半）。其餘以重訪為主，歸入「熟悉的角落」。");
+    const intro = copy("After 5 visits, the first rule that fits sets your profile.",
+      "累積 5 次到訪後，按以下順序選出首個符合的類型。");
+    const descriptions = [
+      copy("At least half your visits are to First-only lounges.", "至少一半到訪屬純頭等貴賓室。"),
+      copy("At least 60% of visits are to one lounge.", "至少六成到訪集中在同一間貴賓室。"),
+      copy("At least 60% of visits are at HKG.", "至少六成到訪在香港機場。"),
+      copy("You’ve visited lounges at 5 or more airports.", "到訪過至少 5 個機場的貴賓室。"),
+      copy("At least half your visits are to different lounges.", "不同貴賓室的數目至少為到訪次數的一半。")
+    ];
+    const list = rules.slice(0,5).map(([,name,local],i) => {
+      const selected = n >= 5 && i === match;
+      return `<li${selected ? ' aria-current="true"' : ''}><b>${copy(name,local)}</b>${selected ? '<em>'+copy("You","你")+'</em>' : ''}<div>${descriptions[i]}</div></li>`;
+    }).join("");
+    const fallback = copy("If none fit, repeat visits make you a Creature of Comfort.",
+      "如以上皆不符合，則按重訪習慣歸入「熟悉的角落」。");
+    const repeat = n >= 5 && match === 5;
+    const guide = `<p>${intro}</p><ol class="dna-list">${list}</ol><p${repeat ? ' aria-current="true"' : ''}>${repeat ? copy("Your match · ","你的類型 · ") : ""}${fallback}</p>`;
     return '<section class="jade dna">'+flightMark+'<strong>'+copy("Your Flying DNA","你的飛行基因")+'</strong><h2>'+
-      esc(title)+'</h2><p>'+esc(detail)+'</p>'+fold(copy("How this works","分類方式"),'<p>'+rulesText+'</p>')+'</section>';
+      esc(title)+'</h2><p>'+esc(detail)+'</p>'+fold(copy("How this works","分類方式"),guide)+'</section>';
   }
 
   function perspective(st, rows) {
@@ -2812,6 +2828,54 @@
       copy("Preview your story →","預覽你的旅程 →")+'</span>'+flightMark+'</button>';
     return flyingDNA(st,data)+perspective(st,rows)+habits(st,data)+secondHome(st)+costTrend(st)+milestones(st)+recap;
   }
+  // Draw directly into the export canvas so the preview and shared PNG agree.
+  function drawWrappedSky(ctx, airport) {
+    const jade = "#123d35";
+    ctx.save();
+    ctx.fillStyle = "#f5f0e4";
+    ctx.fillRect(0, 0, 1080, 1920);
+    ctx.fillStyle = "#e4bd78";
+    ctx.beginPath();
+    ctx.arc(840, 465, 158, 0, 2*Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = "#bc945a";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12,13]);
+    ctx.stroke(new Path2D("M-15 585Q455 446 650 340T895 190"));
+    ctx.setLineDash([]);
+    ctx.save();
+    ctx.translate(915,169);
+    ctx.rotate(.85);
+    ctx.fillStyle = jade;
+    ctx.fill(new Path2D("M-6 -16Q0 -87 6 -16L7 -9L55 21V30L7 15L6 43L20 55V61L0 55L-20 61V55L-6 43L-7 15L-55 30V21L-7 -9Z"));
+    ctx.restore();
+    // Layered ridgelines and the same destination artwork used in Passport.
+    const layers = [
+      ["#c6d2c1","M0 499L126 433 206 468 260 449 488 548 616 505 750 561 940 469 1080 506V800H0Z"],
+      ["#85a99b","M0 531L142 507 236 541 329 510 563 578 743 514 811 535 1080 439V800H0Z"],
+      ["#41796c","M0 538L202 585 327 553 471 624 695 574 870 603 1080 529V800H0Z"],
+      ["#20594f","M0 613Q210 565 523 670Q839 657 1080 565V800H0Z"],
+      [jade,"M0 676Q194 613 498 701Q806 624 1080 667V1920H0Z"]
+    ];
+    for (const [color, path] of layers) {
+      ctx.fillStyle = color;
+      ctx.fill(new Path2D(path));
+    }
+    if (Object.hasOwn(skylines, airport)) {
+      const [shape, detail] = skylines[airport];
+      ctx.save();
+      ctx.translate(60, 382);
+      ctx.scale(6,6);
+      ctx.strokeStyle = jade;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 1.2;
+      ctx.fill(new Path2D(shape));
+      ctx.stroke(new Path2D(detail));
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function wrapped() {
     const st = computeStats(insightYear,filteredVisits()),
       top = st.loungeRank[0];
@@ -2829,50 +2893,55 @@
         by("finance").parentElement.hidden = !showCost;
         let file,drawVersion=0;
         function draw() {
-          const lines = [];
-          ctx.fillStyle = "#123D35";
-          ctx.fillRect(0, 0, 1080, 1920);
-          function write(str, y, size, color = "#fff") {
+          const lines = [], jade = "#123d35", gold = "#ecd19d", ivory = "#fffaf0";
+          const personal = by("personal").checked && top;
+          const financial = showCost && by("finance").checked;
+          const lounge = personal ? getLounge(top.key) : null;
+          drawWrappedSky(ctx, lounge?.airport);
+          function write(text, x, y, size, color, maxWidth, weight=550, font="system-ui") {
             ctx.fillStyle = color;
-            ctx.font = "500 " + size + "px system-ui";
-            lines.push(str);
-            ctx.fillText(str, 90, y, 900);
+            ctx.font = weight+" "+size+"px "+font;
+            lines.push(String(text));
+            ctx.fillText(text, x, y, maxWidth);
           }
-          write(t("app.name"), 150, 44, "#e6c898");
-          write(insightYear + " "+L("Lounge Wrapped"), 330, 82);
-          write(st.total, 680, 240);
-          write(L("Lounge visits"), 770, 56);
-          write(
-            st.uniqueCount +
-              (isZh()?" 間貴賓室   /   ":" lounges   /   ") +
-              knownAirports(st).length +
-              (isZh()?" 個機場":" airports"),
-            950,
-            64,
-          );
-          write(newly(st) + (isZh()?" 間新收藏":" newly collected"), 1060, 56);
-          if (by("personal").checked && top) {
-            write(L("Most visited"), 1240, 40, "#e6c898");
-            write(top.name, 1320, 56);
-            write(
-              earned
-                .filter(b => b.id !== "runner" || (showCost && by("finance").checked))
-                .slice(0, 3)
-                .map((b) => t("badge." + b.id))
-                .join("   ·   "),
-              1490,
-              42,
-            );
+          function divider(y) {
+            ctx.fillStyle = "#618379";
+            ctx.fillRect(80,y,920,2);
           }
-          if (showCost && by("finance").checked) {
-            write(cycleLabel(cycle.id), 1640, 40);
-            write(
-              cash(cycle, result.average) +
-                (isZh()?"／次 · 完整會籍週期":" / visit · full cycle"),
-              1740,
-              50,
-            );
+          ctx.textAlign = "left";
+          write(L("Lounge Wrapped"), 76, 158, 78, jade, 739, 650);
+          write(insightYear, 68, 360, 241, jade, 526, 400, "Georgia, serif");
+          ctx.textAlign = "center";
+          write(st.total, 540, 972, 324, ivory, 902, 550);
+          write(L("Lounge visits"), 540, 1060, 60, gold, 900);
+          const offset = personal ? 0 : 160;
+          divider(1130 + offset/2);
+          const metrics = [
+            [st.uniqueCount, L("Lounges")],
+            [knownAirports(st).length, L("Airports")],
+            [newly(st), copy("New lounges","新收藏")]
+          ];
+          metrics.forEach(([value,label], i) => {
+            const x = 208 + i*332;
+            write(value, x, 1253 + offset, personal ? 94 : 122, ivory, 285, 600);
+            write(label, x, 1318 + offset, 44, gold, 283, 500);
+          });
+          divider(1380 + offset);
+          if (personal) {
+            const gap = financial ? 0 : 44;
+            const tied = st.loungeRank[1]?.count === top.count;
+            const label = tied ? copy("Joint most visited","並列到訪最多") : L("Most visited");
+            write(label+"  ·  "+percent(top.count,st.total), 540, 1462 + gap, 41, gold, 920);
+            write(rankingLabel(lounge), 540, 1556 + gap, 78, ivory, 920, 650);
+            const awards = earned.filter(b => b.id !== "runner" || financial).reverse().slice(0,2);
+            write(awards.map(b=>t("badge."+b.id)).join("   ·   "), 540, 1634 + gap*1.5, 40, gold, 922, 500);
           }
+          if (financial) {
+            write(cycleLabel(cycle.id),540,1704,36,ivory,910,500);
+            write(cash(cycle,result.average)+copy(" / visit · full cycle","／次 · 完整會籍週期"),540,1762,44,ivory,930);
+          }
+          divider(1810);
+          write(t("app.name"),540,1876,38,gold,920,500);
           canvas.setAttribute("role","img");
           canvas.setAttribute("aria-label",lines.join(" · "));
           const revision=++drawVersion;file = null;

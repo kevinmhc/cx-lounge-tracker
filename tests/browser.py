@@ -84,7 +84,7 @@ with sync_playwright() as pw:
  assert p.input_value('#spend-cur')=='USD'
  click('#delete-spend')
  assert p.inner_text('#view-cost h1')=='Lounge Cost'
- assert p.inner_text('.tab[data-tab=cost]').strip()=='Lounge Cost'
+ assert p.inner_text('.tab[data-tab=cost]').strip()=='Cost'
  assert 'HKD 12,000.00' in p.inner_text('.cost-average')
  assert p.inner_text('.cost-inputs .pair:last-child').strip().endswith('1')
  assert not p.locator('#cost-analysis').evaluate('el=>el.open')
@@ -183,14 +183,16 @@ with sync_playwright() as pw:
  assert p.locator("canvas").evaluate("c=>c.width===1080&&c.height===1920")
  def preview():return p.locator('canvas').get_attribute('aria-label')
  assert not p.is_checked('#finance') and 'HKD' not in preview() and 'Status runner' not in preview()
- baseline=p.locator('canvas').evaluate("c=>c.toDataURL().slice(-4000)")
+ assert 'HKG · Wing First' in preview()
+ p.locator('canvas').evaluate("c=>c.baseline=c.toDataURL()")
  p.check('#finance')
  assert 'HKD 12,000.00' in preview()
  p.uncheck('#finance')
  assert 'HKD' not in preview()
- assert p.locator('canvas').evaluate("c=>c.toDataURL().slice(-4000)")==baseline
+ assert p.locator('canvas').evaluate("c=>c.toDataURL()===c.baseline")
  p.uncheck('#personal')
- assert 'The Wing' not in preview()
+ assert 'Wing' not in preview() and 'HKG' not in preview() and 'Most visited' not in preview() and 'HKD' not in preview()
+ assert p.locator('canvas').evaluate("c=>c.toDataURL()!==c.baseline")
  with p.expect_download() as png:click("#download")
  assert png.value.path().read_bytes()[:8]==bytes.fromhex("89504e470d0a1a0a")
  click('[data-sheet-close]')
@@ -239,7 +241,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"25"','"26"'))
+ worker.write_text(worker.read_text().replace('"26"','"27"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -248,7 +250,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v26')&&!keys.includes('cx-lounge-tracker-v25'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v27')&&!keys.includes('cx-lounge-tracker-v26'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

@@ -84,3 +84,11 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Set both donut dimensions from one diameter and inset the centre cutout independently. Shortened the featured lounge and ranking labels to show airport codes with distinguishing names and classes where needed.
 - Both Node suites passed. Chromium and WebKit passed tests/insights.py and tests/browser.py. Checked outer and inner circle dimensions across six viewport widths in both themes and languages. Verified HKG, LHR, single-lounge and personal labels. Physical iPhone recheck pending.
 - WebKit screenshots show the [donuts](tests/previews/dark-stats-habits.png) and expanded ranking in [English](tests/previews/dark-stats-ranking.png) and [Traditional Chinese](tests/previews/zh-dark-stats-ranking.png).
+
+### Final UAT polish · shell v26
+
+- Shortened the navigation tab to Cost / 成本. Kept the Lounge Cost heading and calculations.
+- Replaced the Flying DNA paragraph with ordered rules and highlighted the active match. The profile thresholds and tie-break order are unchanged.
+- Redesigned the local 1080 × 1920 Wrapped canvas as a travel poster with a flight path, layered landscape and destination artwork. Hiding the lounge also removes its skyline and awards. Financial details remain opt-in. The image shows up to two earned badges.
+- WebKit samples with synthetic data show the [guide](tests/previews/guide.png), [poster](tests/previews/wrapped.png), [中文分類方式](tests/previews/zh-guide.png) and [中文年度回顧](tests/previews/zh-wrapped.png).
+- 14 Node cases passed. Chromium and WebKit passed tests/insights.py and tests/browser.py including navigation, active profile rules, six widths, both themes and languages, PNG download, finance toggle image restoration, backup migration and service worker update. Selected Chromium axe checks passed. Inspected WebKit exports with and without personal and financial details. Physical iPhone retest and native sharing remain pending.

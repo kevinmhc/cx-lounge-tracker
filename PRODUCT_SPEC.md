@@ -5,7 +5,7 @@ Approved 2026-12-13 by Kevin · kevinmhc/cx-lounge-tracker · https://kevinmhc.g
 Ship one personal-first aviation companion release. Simple by default, powerful when needed. Combine rapid visit tracking, collection exploration and membership acquisition economics. Audit the entire repository, storage, backups and offline behaviour before implementation. Record the regression baseline in CHANGELOG.md. Follow AGENTS.md. GitHub is authoritative without recurring handovers.
 
 ## 3–4 Quiet Aviation Luxury
-Deep jade #123D35, green #1B5C52, champagne #C4A36A, ivory #F3F1EC, white surfaces, text #163F39 and #66736C adjusted for AA contrast. System sans hierarchy, tabular finances, 4/8px rhythm, 16–20px mobile margins, 12–16px radii, generous compact spacing, outline icons and 44px controls. Respect safe areas, keyboards and reduced motion. Avoid decorative clutter, excessive capitals, gradients, glass, gold borders and shadows. Complete light and dark themes. Five persistent bottom tabs in order Visits (landing), Passport, Lounge Cost, Insights and Settings. Preserve view state.
+Deep jade #123D35, green #1B5C52, champagne #C4A36A, ivory #F3F1EC, white surfaces, text #163F39 and #66736C adjusted for AA contrast. System sans hierarchy, tabular finances, 4/8px rhythm, 16–20px mobile margins, 12–16px radii, generous compact spacing, outline icons and 44px controls. Respect safe areas, keyboards and reduced motion. Avoid decorative clutter, excessive capitals, gradients, glass, gold borders and shadows. Complete light and dark themes. Five persistent bottom tabs in order Visits (landing), Passport, Cost, Insights and Settings. Keep the page heading Lounge Cost. Preserve view state.
 
 ## 5 Visits
 Compact header, jade current-year visits, unique lounges, airports and progress, primary Log a Lounge Visit, remembered Timeline/Calendar selector and history. Reverse monthly timeline shows date, airport, name, category and optional flight. View/edit/delete. Require only lounge and local date defaulting today. Prioritise recent and favourite choices, searchable airport groups and custom entries. Optional flight, cabin, notes, rating and advanced attribution. Aim for five seconds on repeat visits. Confirm saves, prevent double submissions and permit distinct same-day visits.
@@ -27,7 +27,7 @@ Filter dates and membership. Prioritise totals, unique lounges, airports, new co
 
 Use the Insights label (洞察) throughout and a 24-unit outline gear for Settings. Preserve the approved Passport stamps, Lounge Cost layout and stored records. Derive the profile locally on demand in both languages. The selected membership uses the same eligible visits as Lounge Cost. All visits includes unattributed records. Exclude dates after today in the device's local calendar.
 
-1. **Your Flying DNA** requires five filtered visits. Show a count below that minimum. Use the first matching rule below and show the supporting counts or share. Explain the order on the page. These thresholds are design defaults, not stored preferences.
+1. **Your Flying DNA** requires five filtered visits. Show a count below that minimum. Use the first matching rule below and show the supporting counts or share. Show the order as short numbered rules, highlight the first match and explain the repeat-visit fallback. These thresholds are design defaults, not stored preferences.
    - First Class Regular when at least half of visits were to First-only lounges.
    - Creature of Comfort when at least 60% went to one lounge.
    - Home Hub Loyalist when at least 60% were at HKG.
@@ -39,7 +39,7 @@ Use the Insights label (洞察) throughout and a 24-unit outline gear for Settin
 4. **Your second home** shows the leading lounge, count, share and local skyline artwork. Flag joint leaders and break ties by stable ID. Keep expandable lounge and airport rankings. Lead with the airport code and add only the distinguishing short name and lounge category for preset lounges. Preserve custom lounge names.
 5. **Lounge Cost Trend** shows the selected period's first and last eligible visit numbers within each cycle, using current recorded acquisition cost divided by cumulative cycle visits at those points. Label reconstructed averages explicitly. Do not combine cycles or currencies. Flag missing costs and pending conversions. Link to Lounge Cost and retain an explicit membership choice.
 6. **Your next milestone** shows progress toward existing 5, 10, 25 or 50 visit badges, then five airports and the preset collection. Keep the other existing achievements in a disclosure. Apply the same filters to badges in the recap, including acquisition records for the spending badge.
-7. **Lounge Wrapped** opens the annual local recap from an editorial card. Prompt for a year in All years. Keep financial sharing opt-in.
+7. **Lounge Wrapped** opens the annual local recap from an editorial card. Prompt for a year in All years. Keep financial sharing opt-in. Use a locally drawn travel poster for both preview and export. Show destination artwork where available and omit it along with the top lounge and awards when personal details are hidden.
 
 With no applicable visits, show an empty state and omit ratios, profile and export. Verify collapsed and expanded layouts with synthetic data in both themes and languages.
 

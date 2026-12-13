@@ -49,6 +49,12 @@ def run(browser, url):
     ]:
         load([visit(i) for i in ids])
         assert page.inner_text('.dna h2') == title
+        assert page.locator('.dna-list li').count() == 5
+        match = page.locator('.dna [aria-current=true]')
+        if len(ids) < 5:
+            assert match.count() == 0
+        else:
+            assert match.count() == 1 and title in match.text_content()
     print('Empty, sparse, all profile rules and precedence passed')
 
     data['cycles'] = [dict(id=k, program=k, start='2025-01-01', end='2026-12-31',
@@ -97,6 +103,7 @@ def run(browser, url):
             page.evaluate('([k,d])=>localStorage.setItem(k,JSON.stringify(d))', [key, data])
             page.reload()
             page.click('.tab[data-tab=stats]')
+            assert page.inner_text('.tab[data-tab=cost]') == ('Cost' if language=='en' else '成本')
             assert page.inner_text('.tab[data-tab=stats]') == ('Insights' if language=='en' else '洞察')
             assert page.locator('html').get_attribute('data-theme') == theme.lower()
             page.locator('.profile details').evaluate_all('els=>els.forEach(el=>el.open=true)')

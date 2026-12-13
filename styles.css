@@ -1174,3 +1174,10 @@ input[type="checkbox"] {
   .profile .dna h2 { max-width: 80%; }
   .profile-filters .control { padding-inline: 8px; }
 }
+
+.dna-list { margin: 0 0 12px; padding: 0; list-style-position: inside; }
+.dna-list li { padding: 10px 12px; border-top: 1px solid #ffffff26; }
+.dna-list li::marker { color: #ead1a3; }
+.dna-list div { margin-top: 2px; color: #daebe5; }
+.dna details [aria-current] { padding: 10px 12px; background: #25544a; border-radius: 10px; border-color: transparent; }
+.dna-list em { display: inline-block; margin-left: 8px; background: #ead1a3; color: #123d35; font: 650 12px system-ui; padding: 2px 8px; border-radius: 12px; }
