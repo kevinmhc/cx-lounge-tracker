@@ -124,3 +124,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 ### Passport ratings · shell v32
 
 - Passport and the visit form share the labels Overall, Food, Ambience and Shower. Stored keys, scores and Chinese translations are unchanged. Both Node suites and the Chromium and WebKit browser checks passed, including new label assertions.
+
+### Visit form · shell v33
+
+- Start optional details collapsed on new and edited visits in Essential and Advanced modes. Cabin is optional and lists First, Business, Premium Economy and Economy. Previously saved non-cabin values stay separate and are retained unless cleared or replaced.
+- All 14 Node cases and both Chromium and WebKit browser runs passed. Added checks for the initial disclosure state, exact cabin choices, legacy Transit and Other preservation and replacement, and offline edits.

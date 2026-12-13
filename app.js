@@ -6,7 +6,7 @@
   var APP_ID = "cx-lounge-tracker";
   var CURRENCIES = ["HKD", "USD", "JPY", "CNY", "GBP", "EUR", "CAD", "SGD", "THB", "TWD", "AUD"];
   var TIERS = ["Green", "Silver", "Gold", "Diamond"];
-  var CABINS = ["First", "Business", "Premium Economy", "Economy", "Transit", "Other"];
+  var CABINS = ["First", "Business", "Premium Economy", "Economy"];
 
   var I18N = {
     en: {
@@ -26,7 +26,7 @@
       "visits.pickLounge": "Choose a lounge",
       "visits.date": "Date",
       "visits.flight": "Flight no.",
-      "visits.cabin": "Cabin / purpose",
+      "visits.cabin": "Cabin",
       "visits.notes": "Notes",
       "visits.delete": "Delete visit",
       "visits.saved": "Visit saved",
@@ -124,7 +124,7 @@
       "cabin.First": "First",
       "cabin.Business": "Business",
       "cabin.Premium Economy": "Premium Economy",
-      "cabin.Economy": "Economy (status)",
+      "cabin.Economy": "Economy",
       "cabin.Transit": "Transit",
       "cabin.Other": "Other",
       "status.closed": "Temporarily closed",
@@ -171,7 +171,7 @@
     "visits.pickLounge": "選擇貴賓室",
     "visits.date": "日期",
     "visits.flight": "航班編號",
-    "visits.cabin": "客艙／用途",
+    "visits.cabin": "機艙等級",
     "visits.notes": "備註",
     "visits.delete": "刪除此記錄",
     "visits.saved": "已儲存到訪",
@@ -1052,7 +1052,7 @@
       fieldRow(t("visits.lounge"), '<button type="button" class="picker-btn' + (l ? "" : " placeholder") + '" id="pick-lounge-btn">' +
         esc(l ? loungeName(l) + " · " + l.airport : t("visits.pickLounge")) + "</button>") +
       fieldRow(t("visits.date"), '<input type="date" id="visit-date" value="' + esc(v.date) + '" required>') +
-      '<details class="optional" '+(existing||state.settings.advanced?"open":"")+'><summary>'+L("Flight, notes & ratings")+' '+(state.settings.advanced?(isZh()?" · 進入方式":" · Access"):"")+'</summary>'+
+      '<details class="optional"><summary>'+L("Flight, notes & ratings")+' '+(state.settings.advanced?(isZh()?" · 進入方式":" · Access"):"")+'</summary>'+
       visitOptions(v)+fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
       '<div class="field stacked"><label for="visit-notes">' + esc(t("visits.notes")) + '</label><textarea id="visit-notes" maxlength="500">' + esc(v.notes) + "</textarea></div></details>" +
       "</div>";
@@ -1073,6 +1073,11 @@
             btn.classList.toggle("placeholder", !picked);
           });
         });
+        const legacy = sheet.querySelector("#legacy-cabin");
+        if (legacy) {
+          const cabin = sheet.querySelector("#cabin");
+          cabin.addEventListener("change", () => { legacy.hidden = !!cabin.value; });
+        }
         var code = sheet.querySelector("#visit-flight-code");
         var num = sheet.querySelector("#visit-flight-num");
         if (code) {
@@ -1108,7 +1113,8 @@
           loungeId: loungeId,
           date: date,
           flightNo: joinFlightNo(sheet.querySelector("#visit-flight-code").value, sheet.querySelector("#visit-flight-num").value),
-          cabin: sheet.querySelector("#cabin").value,
+          cabin: sheet.querySelector("#cabin").value ||
+            (sheet.querySelector("#keep-cabin")?.checked ? v.cabin : ""),
           notes: sheet.querySelector("#visit-notes").value.trim(),
           createdAt: v.createdAt || nowIso(),
           updatedAt: nowIso()
@@ -2359,6 +2365,10 @@
           `<label class="control"><input type="checkbox" id="confirmed" ${v.confirmed ? "checked" : ""}> ${L("Membership provided guest access")}</label>`
         : "") +
       select("cabin", "Cabin", ["", ...CABINS], v.cabin) +
+      (v.cabin && !CABINS.includes(v.cabin)
+        ? `<label class="control" id="legacy-cabin"><input type="checkbox" id="keep-cabin" checked>
+            ${copy("Keep previous value", "保留舊有記錄")} · ${esc(["Transit","Other"].includes(v.cabin) ? cabinLabel(v.cabin) : v.cabin)}</label>`
+        : "") +
       ratings.map(k => starRating(k, v[k])).join("")
     );
   }

@@ -42,7 +42,12 @@ with sync_playwright() as pw:
  act('log')
  click('#pick-lounge-btn')
  click('[data-pick]')
- click('.optional summary')
+ def expand_options():
+  assert not p.locator('.optional').evaluate('e=>e.open')
+  click('.optional summary')
+ expand_options()
+ cabins=['','First','Business','Premium Economy','Economy']
+ assert p.locator('#cabin option').all_text_contents()==cabins
  rating_labels = ["Overall", "Food", "Ambience", "Shower"]
  assert p.locator(".rating legend").all_text_contents()==rating_labels
  def stars(name,n):
@@ -53,6 +58,7 @@ with sync_playwright() as pw:
  p.reload()
  p.set_viewport_size({'width':320,'height':812})
  click('[data-edit-visit]')
+ expand_options()
  assert p.locator('.rating input').evaluate_all('els=>els.length===24 && els.every(e=>e.offsetWidth>=44 && e.offsetHeight>=44 && e.getBoundingClientRect().right<=innerWidth)')
  assert p.locator('.rating').first.evaluate('e=>[...e.querySelectorAll("svg")].filter(s=>getComputedStyle(s).fill!=="none").length')==4
  assert stars('overall',4).is_checked() and stars('shower',2).is_checked()
@@ -126,6 +132,7 @@ with sync_playwright() as pw:
  tab('cost')
  click('#access-review summary')
  act('review')
+ expand_options()
  p.select_option('#method','Airline membership')
  p.select_option('#primary',index=1)
  save()
@@ -228,10 +235,12 @@ with sync_playwright() as pw:
  save()
  assert p.locator('[data-edit-visit]').count()==2
  click('[data-edit-visit]')
+ expand_options()
  p.fill('#visit-notes','Offline')
  save()
  p.reload()
  click('[data-edit-visit]')
+ expand_options()
  assert p.input_value('#visit-notes')=='Offline'
  click('#delete-visit')
  assert p.locator('[data-edit-visit]').count()==1
@@ -265,7 +274,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"32"','"33"'))
+ worker.write_text(worker.read_text().replace('"33"','"34"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -274,13 +283,32 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v33')&&!keys.includes('cx-lounge-tracker-v32'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v34')&&!keys.includes('cx-lounge-tracker-v33'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'
  assert p.evaluate("localStorage.getItem('cx-lounge-tracker-v1')") is not None
  p.reload()
  assert len(json.loads(raw())['visits'])==1
+ for old in ['Transit','Other']:
+  p.evaluate("""value=>{
+   const k='cx-lounge-tracker-v2', d=JSON.parse(localStorage.getItem(k))
+   d.visits[0].cabin=value
+   localStorage.setItem(k, JSON.stringify(d))
+  }""",old)
+  p.reload()
+  click('[data-edit-visit]')
+  assert not p.locator('.optional').evaluate('e=>e.open')
+  save()
+  assert json.loads(raw())['visits'][0]['cabin']==old
+  click('[data-edit-visit]')
+  expand_options()
+  assert p.locator('#cabin option').all_text_contents()==cabins
+  assert old in p.inner_text('#legacy-cabin')
+  p.select_option('#cabin','Economy')
+  assert not p.is_visible('#legacy-cabin')
+  save()
+  assert json.loads(raw())['visits'][0]['cabin']=='Economy'
  tab("passport")
  act("custom")
  p.fill("#c-name","Example")
