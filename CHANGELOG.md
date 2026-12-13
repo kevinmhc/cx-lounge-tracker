@@ -140,3 +140,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Give all five tabs equal width. At 390px in WebKit the icon centres are 74.8px apart.
 - Mark JFK T6 Open at Kevin’s request, bringing the active collection to 18. The earlier source does not independently confirm opening.
 - Node, Chromium and WebKit suites passed, including bilingual spacing and touch targets across six widths and JFK detail status. Physical iPhone verification remains with Kevin.
+
+### JFK category · shell v36
+
+- Classify JFK T6 as Business in Passport and Insights. Its Open status and visit IDs remain unchanged.
+- Node, Chromium and WebKit suites passed, including the new Passport category check. Physical iPhone testing remains pending.

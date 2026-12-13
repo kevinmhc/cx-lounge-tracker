@@ -284,7 +284,7 @@
       terminalZh: "6 號航廈",
       location: "New dedicated lounge (first CX lounge in New York)",
       locationZh: "全新專屬貴賓室（國泰首間紐約貴賓室）",
-      class: "First & Business",
+      class: "Business",
       status: "open"
     }
   ];
