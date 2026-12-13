@@ -187,12 +187,16 @@ with sync_playwright() as pw:
  export=exported.value.path()
  assert json.loads(export.read_text())['data']==json.loads(original)
  p.set_input_files('#import-file','tests/legacy.json')
+ p.select_option('#restore-mode','replace')
+ save()
  p.wait_for_function("window.__cxLoungeTracker.getState().visits[0].id==='v1'")
  legacy=raw()
  p.set_input_files('#import-file',dict(name='bad.json',mimeType='application/json',buffer=b'{"version":42}'))
  p.get_by_text('That file',exact=False).wait_for()
  assert raw()==legacy
  p.set_input_files('#import-file',export)
+ p.select_option('#restore-mode','replace')
+ save()
  p.wait_for_function("window.__cxLoungeTracker.getState().cycles.length===1")
  assert json.loads(raw())==json.loads(original)
  tab('visits')
@@ -201,7 +205,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"21"','"22"'))
+ worker.write_text(worker.read_text().replace('"22"','"23"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -210,7 +214,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v22')&&!keys.includes('cx-lounge-tracker-v21'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v23')&&!keys.includes('cx-lounge-tracker-v22'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'
