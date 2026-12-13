@@ -1,7 +1,8 @@
-/* CX Lounge Tracker — all user data stays in localStorage. */
+/* Loungely — all user data stays in localStorage. */
 (function () {
   "use strict";
 
+  const brand = { name: "Loungely", tagline: "Make yourself at home." };
   var STORAGE_KEY = "cx-lounge-tracker-v1";
   var APP_ID = "cx-lounge-tracker";
   var CURRENCIES = ["HKD", "USD", "JPY", "CNY", "GBP", "EUR", "CAD", "SGD", "THB", "TWD", "AUD"];
@@ -10,15 +11,14 @@
 
   var I18N = {
     en: {
-      "app.name": "CX Lounge Tracker",
-      "header.eyebrow": "Cathay Pacific",
+      "app.name": brand.name,
       "tab.visits": "Visits",
       "tab.cost": "Cost",
       "tab.stats": "Insights",
       "tab.settings": "Settings",
       "visits.title": "Visits",
       "visits.empty.title": "No visits yet",
-      "visits.empty.body": "Log a Cathay lounge visit and start your collection.",
+      "visits.empty.body": "Log a lounge visit and start your collection.",
       "visits.empty.cta": "Log a visit",
       "visits.add": "Log visit",
       "visits.edit": "Edit visit",
@@ -155,15 +155,14 @@
     "zh-Hant": {}
   };
   I18N["zh-Hant"] = {
-    "app.name": "國泰貴賓室記錄",
-    "header.eyebrow": "國泰航空",
+    "app.name": brand.name,
     "tab.visits": "到訪",
     "tab.cost": "成本",
     "tab.stats": "洞察",
     "tab.settings": "設定",
     "visits.title": "到訪記錄",
     "visits.empty.title": "尚未有到訪記錄",
-    "visits.empty.body": "先記一筆國泰貴賓室到訪，開始你的收集。",
+    "visits.empty.body": "先記一筆貴賓室到訪，開始你的收集。",
     "visits.empty.cta": "記錄到訪",
     "visits.add": "記錄到訪",
     "visits.edit": "編輯到訪",
@@ -1668,7 +1667,8 @@
     html += '<div class="section-title">' + esc(t("settings.data")) + '</div><div class="group">';
     html += '<button type="button" class="row" data-action="clear"><div class="row-main"><p class="row-title" style="color:var(--danger)">' + esc(t("settings.clear")) + "</p></div></button>";
     html += "</div>";
-    html += '<div class="section-title">' + esc(t("settings.about")) + "</div>";
+    html += `<h3>${esc(t("settings.about"))} · ${esc(brand.name)}</h3>`;
+    html += `<strong>${esc(brand.tagline)}</strong>`;
     html += '<p class="foot-note">' + esc(t("settings.aboutBody")) + "</p>";
     html += '<p class="foot-note">' + esc(t("settings.presetCount", { n: presets().length })) + "</p>";
     html += '<input type="file" id="import-file" accept="application/json,.json" hidden>';
@@ -2332,7 +2332,7 @@
       const selected = (state.settings.view || "Timeline") === name;
       return `<button data-do="view" data-arg="${name}" aria-pressed="${selected}" class="${selected?"chosen":""}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${L(name)}</button>`;
     });
-    return `<header><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L24 4L15 25L12 16Z M12 16L24 4"/></svg>${esc(t("app.name"))}</header>
+    return `<header><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L24 4L15 25L12 16Z M12 16L24 4"/></svg><span>${esc(brand.name)}<small>${esc(brand.tagline)}</small></span></header>
       <section class="jade journey">
         <div class="journey-scene">
           ${journeySky(all.length ? getLounge(all[0].loungeId)?.airport : null)}
@@ -3015,13 +3015,14 @@
           }
           ctx.fillStyle = "#cbdad5";
           ctx.fillRect(80,1820,920,2);
-          write(t("app.name"),540,1881,36,jade,920,500);
+          write(brand.name,540,1862,42,jade,920,700);
+          write(brand.tagline,540,1901,31,secondary,920,500);
           canvas.setAttribute("role","img");
           canvas.setAttribute("aria-label",lines.join(" · "));
           const revision=++drawVersion;file = null;
           by("share").hidden = true;
           canvas.toBlob((blob) => {
-            if (!blob||revision!==drawVersion) return;
+            if (!blob || revision !== drawVersion || !canvas.isConnected) return;
             file = new File([blob], "wrapped.png", { type: "image/png" });
             by("share").hidden = !navigator.canShare?.({ files: [file] });
           });

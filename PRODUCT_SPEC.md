@@ -1,5 +1,9 @@
-# CX Lounge Tracker v2.0 — Master implementation specification
+# Loungely v2.0 — Master implementation specification
 Approved 2026-12-13 by Kevin · kevinmhc/cx-lounge-tracker · https://kevinmhc.github.io/cx-lounge-tracker/
+
+**Make yourself at home.**
+
+Use Loungely and this exact tagline in both languages, including the Visits header, About and Lounge Wrapped. Use Loungely for page and PWA titles. Cathay Pacific remains the default collection. Keep the repository, deployment URL, manifest scope and start URL, storage keys, backup identifiers and schemas unchanged.
 
 ## 1–2 Mission and collaboration
 Ship one personal-first aviation companion release. Simple by default, powerful when needed. Combine rapid visit tracking, collection exploration and membership acquisition economics. Audit the entire repository, storage, backups and offline behaviour before implementation. Record the regression baseline in CHANGELOG.md. Follow AGENTS.md. GitHub is authoritative without recurring handovers.
@@ -44,7 +48,7 @@ Use the Insights label (洞察) throughout and a 24-unit outline gear for Settin
 With no applicable visits, show an empty state and omit ratios, profile and export. Verify collapsed and expanded layouts with synthetic data in both themes and languages.
 
 ## 11–14 Settings, architecture, compatibility and PWA
-Appearance (system/light/dark), mode, memberships, collection, reporting currency, backup/restore, last successful export, optional reminder and app info. Preserve customisation. Replaceable branding, localisable copy and money, airline-independent data. Keep name, no cloud sync or third-party branding. Commercialisation, branding, pricing, licensing and launch require separate approval.
+Appearance (system/light/dark), mode, memberships, collection, reporting currency, backup/restore, last successful export, optional reminder and app info. Preserve customisation. Replaceable branding, localisable copy and money, airline-independent data. Keep name, no cloud sync or third-party branding. Commercialisation, further branding changes, pricing, licensing and launch require separate approval.
 Release blocker: preserve all keys, preferences, records and backups. Deterministic idempotent version migration with exportable local original, validation and recoverable failure. Validate legacy imports and preview replacement or merge. Require consent and round-trip fidelity. Same URL and origin. Offline launch after caching, offline CRUD, reliable persistence, atomic compatible shell updates, no interrupted forms or storage clearing. Responsive desktop/mobile and iPhone Home Screen. No required external calls.
 
 ## 15–17 Acceptance and release

@@ -31,6 +31,15 @@ with sync_playwright() as pw:
  p.goto(url)
  p.evaluate('navigator.serviceWorker.ready')
  p.reload()
+ assert p.title()=='Loungely'
+ assert p.locator('meta[name="apple-mobile-web-app-title"]').get_attribute('content')=='Loungely'
+ manifest=json.loads((root/'manifest.json').read_text())
+ assert manifest['name']==manifest['short_name']=='Loungely'
+ assert manifest['scope']==manifest['start_url']=='./'
+ def check_brand(selector):
+  text=p.inner_text(selector)
+  assert 'Loungely' in text and 'Make yourself at home.' in text
+ check_brand('#view-visits header')
  def click(sel):p.locator(sel).first.click()
  def check_navigation():
   icons=p.locator('.tab-icon svg').evaluate_all('els=>els.map(e=>e.getBoundingClientRect().x+12)')
@@ -209,6 +218,8 @@ with sync_playwright() as pw:
    if w==390:p.screenshot(path='/tmp/'+t+'.png')
  tab('settings')
  click('[data-set-lang="zh-Hant"]')
+ check_brand('#view-settings')
+ assert p.title()=='Loungely'
  for w in [320,375,390,430,768,1280]:
   p.set_viewport_size({'width':w,'height':812})
   check_navigation()
@@ -219,6 +230,7 @@ with sync_playwright() as pw:
    if w==390:p.screenshot(path='/tmp/zh-'+t+'.png')
  tab('stats')
  act('wrap')
+ assert 'Loungely · Make yourself at home.' in p.locator('canvas').get_attribute('aria-label')
  assert '年度貴賓室回顧' in p.locator('canvas').get_attribute('aria-label')
  assert p.locator('canvas').evaluate("c=>c.getContext('2d').font.includes('PingFang TC')")
  click('[data-sheet-close]')
@@ -237,6 +249,7 @@ with sync_playwright() as pw:
  click('[data-set-lang="en"]')
  tab('stats')
  act('wrap')
+ assert 'Loungely · Make yourself at home.' in p.locator('canvas').get_attribute('aria-label')
  assert p.locator("canvas").evaluate("c=>c.width===1080&&c.height===1920")
  def preview():return p.locator('canvas').get_attribute('aria-label')
  assert p.locator("canvas").evaluate("c=>c.getContext('2d').font.includes('Helvetica Neue')")
@@ -301,7 +314,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"36"','"37"'))
+ worker.write_text(worker.read_text().replace('"37"','"38"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -310,7 +323,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v37')&&!keys.includes('cx-lounge-tracker-v36'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v38')&&!keys.includes('cx-lounge-tracker-v37'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

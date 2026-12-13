@@ -145,3 +145,10 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Classify JFK T6 as Business in Passport and Insights. Its Open status and visit IDs remain unchanged.
 - Node, Chromium and WebKit suites passed, including the new Passport category check. Physical iPhone testing remains pending.
+
+### Loungely · shell v37
+
+- Kevin passed the previous UAT build and approved **Loungely** and **Make yourself at home.** Updated English and Traditional Chinese branding, About, Wrapped, page and Home Screen titles, manifest and documentation. Cathay Pacific remains the default collection.
+- Keep the existing URL, PWA scope and start URL, icons, storage keys, backup IDs and schemas. Ignore a late PNG callback after the Wrapped preview closes.
+- Both Node suites and Chromium and WebKit browser suites passed after correcting About casing and the Wrapped callback. Run `python tests/brand_upgrade.py` with Playwright and Git history to repeat the local upgrade test. Both engines passed upgrades from production source fb6a82d and UAT 22ca7be to v37, including offline reopen, unchanged previous storage and retained synthetic visits, costs, preferences and custom lounge.
+- The first UAT simulation showed stale branding when started before the old worker controlled the page. The installed-app test now verifies control before updating. Physical Home Screen label refresh is OS-dependent and unverified. No production release.
