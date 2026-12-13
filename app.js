@@ -451,6 +451,7 @@
   };
   function copy(en, zh) { return isZh() ? zh : en; }
   function L(key) {
+    if (key === "open" && !isZh()) return "Open";
     return isZh() && Object.hasOwn(zhV2,key) ? zhV2[key] : key;
   }
   function collectionLabel(name="Cathay"){

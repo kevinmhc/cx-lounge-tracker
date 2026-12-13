@@ -116,3 +116,7 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Synthetic mobile WebKit previews show [light](tests/previews/visits.png), [dark](tests/previews/dark-visits.png), [中文淺色](tests/previews/zh-visits.png), [中文深色](tests/previews/zh-dark-visits.png) and [Calendar](tests/previews/visits-calendar.png).
 - The initial Chromium accessibility scan flagged a mismatch between visible visit text and the button name. The visit button now uses its visible contents for its name and a separate description for the full date and lounge name.
 - All 14 Node cases passed. Chromium and simulated WebKit passed browser.py, remediation.py and insights.py, including future exclusion, Calendar consistency, offline editing and worker updates. Selected Chromium axe checks passed on rerun. A populated WebKit check verified the skyline, Quick Log position, six viewport widths and swipe reveal with pointer input. Physical iPhone and VoiceOver checks remain pending.
+
+### Passport status · shell v31
+
+- Display the English status as Open. Stored values remain `open` and Traditional Chinese remains 開放中. Both Node suites and the Chromium and WebKit browser suites passed, including both display labels.
