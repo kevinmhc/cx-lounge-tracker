@@ -40,6 +40,9 @@ with sync_playwright() as pw:
  assert p.locator('.journey-sky').count()==1
  assert p.locator('[data-do=log]').bounding_box()['height']>=44
  act('log')
+ assert p.is_visible('#visit-flight-num') and p.is_visible('#visit-flight-code')
+ assert p.inner_text('.optional summary').strip()=='Notes & ratings'
+ p.fill('#visit-flight-num','432')
  click('#pick-lounge-btn')
  click('[data-pick]')
  def expand_options():
@@ -58,6 +61,7 @@ with sync_playwright() as pw:
  p.reload()
  p.set_viewport_size({'width':320,'height':812})
  click('[data-edit-visit]')
+ assert p.is_visible('#visit-flight-num') and p.input_value('#visit-flight-num')=='432'
  expand_options()
  assert p.locator('.rating input').evaluate_all('els=>els.length===24 && els.every(e=>e.offsetWidth>=44 && e.offsetHeight>=44 && e.getBoundingClientRect().right<=innerWidth)')
  assert p.locator('.rating').first.evaluate('e=>[...e.querySelectorAll("svg")].filter(s=>getComputedStyle(s).fill!=="none").length')==4
@@ -126,6 +130,18 @@ with sync_playwright() as pw:
  click('[data-arg="Calendar"]')
  assert p.inner_text('.journey')==summary
  assert p.locator('.cal-day').count()>=28
+ def whole_month():
+  assert not p.locator('.cal-day.is-selected').count()
+  assert p.inner_text('.detail-title')==p.inner_text('.cal-title')
+  assert 'CX432' in p.inner_text('.visits-detail')
+ whole_month()
+ click('.cal-day.is-today')
+ assert p.locator('.cal-day.is-selected').count()==1
+ click('[data-arg="Timeline"]')
+ click('[data-arg="Calendar"]')
+ whole_month()
+ p.reload()
+ whole_month()
  click('[data-arg="Timeline"]')
  tab('settings')
  p.select_option('#mode','Advanced')
@@ -274,7 +290,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"33"','"34"'))
+ worker.write_text(worker.read_text().replace('"34"','"35"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -283,7 +299,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v34')&&!keys.includes('cx-lounge-tracker-v33'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v35')&&!keys.includes('cx-lounge-tracker-v34'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

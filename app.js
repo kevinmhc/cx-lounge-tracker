@@ -320,7 +320,7 @@
     "Calendar": "月曆",
     "Consider exporting a backup in Settings.": "建議到「設定」匯出備份。",
     "Your first visit will appear here.": "首次到訪記錄將顯示於此。",
-    "Flight, notes & ratings": "航班、備註及評分",
+    "Notes & ratings": "備註及評分",
     "Access": "進入方式",
     "Recent & favourites": "最近到訪及最愛",
     "Access method": "進入方式",
@@ -786,7 +786,7 @@
     if (calCursor) return;
     var today = todayYmd();
     calCursor = today.slice(0, 7);
-    selectedYmd = today;
+    selectedYmd = null;
   }
   function weekStart() {
     /* zh-Hant (HK): Sunday. en follows en-GB: Monday. */
@@ -1052,8 +1052,9 @@
       fieldRow(t("visits.lounge"), '<button type="button" class="picker-btn' + (l ? "" : " placeholder") + '" id="pick-lounge-btn">' +
         esc(l ? loungeName(l) + " · " + l.airport : t("visits.pickLounge")) + "</button>") +
       fieldRow(t("visits.date"), '<input type="date" id="visit-date" value="' + esc(v.date) + '" required>') +
-      '<details class="optional"><summary>'+L("Flight, notes & ratings")+' '+(state.settings.advanced?(isZh()?" · 進入方式":" · Access"):"")+'</summary>'+
-      visitOptions(v)+fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
+      fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
+      '<details class="optional"><summary>'+L("Notes & ratings")+' '+(state.settings.advanced?(isZh()?" · 進入方式":" · Access"):"")+'</summary>'+
+      visitOptions(v) +
       '<div class="field stacked"><label for="visit-notes">' + esc(t("visits.notes")) + '</label><textarea id="visit-notes" maxlength="500">' + esc(v.notes) + "</textarea></div></details>" +
       "</div>";
     if (existing) {
@@ -3123,6 +3124,7 @@
       case "edit":
         return editCycle(current());
       case "view":
+        if (arg === "Calendar") selectedYmd = null;
         state.settings.view = arg;
         if (!save()) return false;
         break;

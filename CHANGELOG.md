@@ -129,3 +129,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Start optional details collapsed on new and edited visits in Essential and Advanced modes. Cabin is optional and lists First, Business, Premium Economy and Economy. Previously saved non-cabin values stay separate and are retained unless cleared or replaced.
 - All 14 Node cases and both Chromium and WebKit browser runs passed. Added checks for the initial disclosure state, exact cabin choices, legacy Transit and Other preservation and replacement, and offline edits.
+
+### Flight entry and Calendar · shell v34
+
+- Show optional flight details below Date in Add and Edit. Notes and ratings stay collapsed. Calendar opens to the whole month, with day selection still available.
+- Both Node suites and Chromium and WebKit browser checks passed, including flight persistence, day filtering, re-entering Calendar and reloading with Calendar selected.
