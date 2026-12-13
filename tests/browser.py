@@ -239,7 +239,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"24"','"25"'))
+ worker.write_text(worker.read_text().replace('"25"','"26"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -248,7 +248,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v25')&&!keys.includes('cx-lounge-tracker-v24'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v26')&&!keys.includes('cx-lounge-tracker-v25'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

@@ -89,6 +89,8 @@ def run(browser, url):
     assert 'HKD 24.00' in page.inner_text('.cost-average')
     print('Advanced eligibility, elapsed periods, new lounges, mixed and unknown, cost and navigation passed')
 
+    data['customLounges'] = [dict(id='own', custom=True, name='Garden', airport='AAA')]
+    load([visit(i) for i in ['bkk-cx','hkg-pier-business','hkg-wing-first','lhr-business','lhr-first','own']])
     for language in ['en','zh-Hant']:
         for theme in ['Light','Dark']:
             data['settings'].update(lang=language, theme=theme)
@@ -98,8 +100,16 @@ def run(browser, url):
             assert page.inner_text('.tab[data-tab=stats]') == ('Insights' if language=='en' else '洞察')
             assert page.locator('html').get_attribute('data-theme') == theme.lower()
             page.locator('.profile details').evaluate_all('els=>els.forEach(el=>el.open=true)')
+            names = page.locator('.lounge-ranking .bar-name').all_text_contents()
+            assert names == (['BKK','HKG · Pier Business','HKG · Wing First','LHR · Business','LHR · First','AAA · Garden']
+                             if language=='en' else ['BKK','HKG · 玉衡堂 商務','HKG · 寰宇堂 頭等','LHR · 商務','LHR · 頭等','AAA · Garden']), names
             for width in [320,375,390,430,768,1280]:
                 page.set_viewport_size({'width':width,'height':812})
+                assert page.locator('.ring').evaluate_all('''rings=>rings.length===2 && rings.every(r=>{
+                    const {width,height}=r.getBoundingClientRect();
+                    const hole=getComputedStyle(r,'::before');
+                    return width>0 && width===height && hole.width===hole.height;
+                })'''), (language,theme,width)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), (language,theme,width)
             if os.getenv('AXE_PATH'):
                 page.add_script_tag(path=os.environ['AXE_PATH'])

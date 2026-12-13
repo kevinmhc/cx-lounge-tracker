@@ -2762,16 +2762,27 @@
       visitDetails(st)));
   }
 
+  function rankingLabel(lounge) {
+    if (!lounge) return loungeName(null);
+    const airport = lounge.airport;
+    if (lounge.custom) return [airport, loungeName(lounge)].join(" · ");
+    const {title, subtitle} = mostLoungeDisplay(lounge);
+    const shortName = title === airport ? "" : title.replace(/^The /, "");
+    const room = [shortName, subtitle].filter(Boolean).join(" ");
+    return [airport, room].filter(Boolean).join(" · ");
+  }
+
   function secondHome(st) {
     const top = st.loungeRank[0], lounge = getLounge(top.key);
     const tied = st.loungeRank.filter(l=>l.count===top.count).length;
     const label = tied > 1 ? copy("Joint most visited","並列到訪最多") : L("Most visited");
-    const name = loungeName(lounge);
-    const subtitle = [lounge?.airport, label].filter(Boolean).join(" · ");
+    const ranking = st.loungeRank.map(row => ({...row, name: rankingLabel(getLounge(row.key))}));
+    const name = ranking[0].name;
+    const subtitle = [cityName(lounge), label].filter(Boolean).join(" · ");
     return section(copy("Your second home","你的第二個家"),
       '<div class="panel"><div class="home-art"><div><small>'+esc(subtitle)+'</small><h3>'+esc(name)+'</h3><b>'+
       copy(top.count+" of "+st.total+" visits",st.total+" 次中有 "+top.count+" 次")+' · '+percent(top.count,st.total)+'</b></div>'+stampArtwork(lounge?.airport)+'</div>'+
-      fold(t("stats.rankingLounges"),'<div class="bar-list">'+barList(st.loungeRank)+'</div>')+
+      fold(t("stats.rankingLounges"),'<div class="bar-list lounge-ranking">'+barList(ranking)+'</div>')+
       fold(t("stats.rankingAirports"),'<div class="bar-list">'+barList(knownAirports(st))+'</div>')+'</div>');
   }
 

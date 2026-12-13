@@ -63,7 +63,7 @@ Both Node suites passed (14 cases). Chromium and WebKit passed tests/browser.py 
 
 #### Mobile visual review
 
-Synthetic 390 × 844 Chromium captures at three scroll positions. These are simulated viewports.
+Synthetic 390 × 844 WebKit captures at three scroll positions. These are simulated viewports.
 
 | Language and appearance | Profile | Habits and top lounge | Cost, milestone and recap |
 |---|---|---|---|
@@ -78,3 +78,9 @@ Synthetic 390 × 844 Chromium captures at three scroll positions. These are simu
 - The new suite fixes the date to 15 June 2026 and checks the profile minimum and order, filtered comparisons, unknown and mixed lounges, future exclusion, overlapping cycles in Advanced mode, cumulative cycle endpoints and the link into Lounge Cost. It compares stored JSON before and after filter changes.
 - With all Insights disclosures expanded, neither engine showed horizontal page overflow at 320, 375, 390, 430, 768 or 1280px in either language or theme. Chromium with `AXE_PATH` passed selected axe A/AA checks including the expanded layouts. Offline regression and the v24 to v25 simulated worker update passed.
 - Physical iPhone Safari, Home Screen, VoiceOver and final visual acceptance remain open. For a UI rollback restore the shell from 860900b with a fresh worker cache version. Keep both storage keys and backups.
+
+### iPhone UAT follow-up · shell v25
+
+- Set both donut dimensions from one diameter and inset the centre cutout independently. Shortened the featured lounge and ranking labels to show airport codes with distinguishing names and classes where needed.
+- Both Node suites passed. Chromium and WebKit passed tests/insights.py and tests/browser.py. Checked outer and inner circle dimensions across six viewport widths in both themes and languages. Verified HKG, LHR, single-lounge and personal labels. Physical iPhone recheck pending.
+- WebKit screenshots show the [donuts](tests/previews/dark-stats-habits.png) and expanded ranking in [English](tests/previews/dark-stats-ranking.png) and [Traditional Chinese](tests/previews/zh-dark-stats-ranking.png).
