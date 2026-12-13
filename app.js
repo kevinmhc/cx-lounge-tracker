@@ -13,7 +13,7 @@
       "app.name": "CX Lounge Tracker",
       "header.eyebrow": "Cathay Pacific",
       "tab.visits": "Visits",
-      "tab.cost": "Status cost",
+      "tab.cost": "Lounge Cost",
       "tab.stats": "Stats",
       "tab.settings": "Settings",
       "visits.title": "Visits",
@@ -44,13 +44,13 @@
       "visits.calNext": "Next month",
       "visits.jumpToday": "Jump to today",
       "visits.deletedUndo": "Deleted",
-      "cost.title": "Status cost",
+      "cost.title": "Lounge Cost",
       "cost.empty.title": "No spend logged",
-      "cost.empty.body": "Track what you spend to run or keep Cathay status. This is your cost, not official status points.",
+      "cost.empty.body": "Add the cost of obtaining your membership to see your average per visit.",
       "cost.empty.cta": "Add spend",
       "cost.add": "Add spend",
       "cost.edit": "Edit spend",
-      "cost.total": "Status-run total",
+      "cost.total": "Annual acquisition cost",
       "cost.allTime": "All time",
       "cost.desc": "Description",
       "cost.amount": "Amount",
@@ -158,7 +158,7 @@
     "app.name": "國泰貴賓室記錄",
     "header.eyebrow": "國泰航空",
     "tab.visits": "到訪",
-    "tab.cost": "會籍花費",
+    "tab.cost": "貴賓室成本",
     "tab.stats": "統計",
     "tab.settings": "設定",
     "visits.title": "到訪記錄",
@@ -189,9 +189,9 @@
     "visits.calNext": "下個月",
     "visits.jumpToday": "跳到今天",
     "visits.deletedUndo": "已刪除",
-    "cost.title": "會籍花費",
+    "cost.title": "貴賓室成本",
     "cost.empty.title": "尚未有花費記錄",
-    "cost.empty.body": "記下你為了跑或保持國泰會籍而花的錢。此處是你的成本，不是官方積分。",
+    "cost.empty.body": "記錄取得會籍的成本，即可查看每次到訪的平均成本。",
     "cost.empty.cta": "新增花費",
     "cost.add": "新增花費",
     "cost.edit": "編輯花費",
@@ -375,18 +375,17 @@
     "Expiry": "到期日期",
     "Reporting currency": "報表貨幣",
     "Target per visit": "每次目標成本",
-    "Incremental status cost": "取得會籍的額外成本",
+    "Incremental acquisition cost": "取得會籍的額外成本",
     "Keep the original currency or add a cycle": "請保留原有貨幣或新增會籍週期",
     "Check programme, dates, costs and positive target": "請檢查會籍、日期及成本。目標必須大於零。",
     "Reassign visits outside these dates first": "請先重新分配有效期以外的到訪記錄",
     "Overlapping visits will be excluded until assigned. Continue?": "重疊期間的到訪須先指定會籍才會計算。繼續嗎？",
-    "Status cost": "會籍成本",
     "＋ Add membership": "＋ 新增會籍",
     "Add membership": "新增會籍",
     "Edit membership": "編輯會籍",
     "Add a membership to allocate acquisition costs across lounge visits. Select an existing transaction to assign it.": "新增會籍後，即可按到訪次數分攤取得會籍的成本。選擇現有交易即可指定會籍。",
     "Average cost per lounge visit": "每次到訪平均成本",
-    "Gross acquisition cost": "取得會籍總成本",
+    "Membership acquisition cost": "取得會籍總成本",
     "No entries": "尚無記錄",
     "Eligible visits": "合資格到訪次數",
     "After next visit": "下次到訪後的平均成本",
@@ -462,7 +461,7 @@
     return (state && state.settings && state.settings.lang) === "zh-Hant" ? "zh-Hant" : "en";
   }
   function t(key, vars) {
-    const labels={"tab.passport":["Passport","護照"],"tab.stats":["Insights","洞察"],"tab.cost":["Cost","成本"]}
+    const labels={"tab.passport":["Passport","護照"],"tab.stats":["Insights","洞察"]}
     if(labels[key])return labels[key][+isZh()]
     var table = I18N[lang()] || I18N.en;
     var s = table[key] || I18N.en[key] || key;
@@ -1325,7 +1324,7 @@
       hero += '<p class="sub" style="margin-top:10px">' + esc(t("cost.noTarget")) + "</p>";
     }
     hero += "</div>";
-    var html = '<div class="view-inner">' + economics()+'<details><summary>' + L("Annual spend · legacy target") + '</summary>'+hero+'</details>';
+    var html = '<div class="view-inner">' + economics();
     if (!all.length) {
       html += '<div style="height:16px"></div>' + emptyState(t("cost.empty.title"), t("cost.empty.body"), t("cost.empty.cta"), "add-spend");
     } else {
@@ -1339,6 +1338,8 @@
       html += "</div>";
     }
     html += "</div>";
+    html += '<details class="cost-fold"><summary>'+L("Annual spend · legacy target")+'</summary>'+hero+'</details>';
+    if (current()) html += action("remove-cycle",copy("Remove membership","移除會籍"),"","remove-link");
     root.innerHTML = html;
     bindSwipeRows(root);
   }
@@ -2294,20 +2295,25 @@
           `<label class="control"><input type="checkbox" id="confirmed" ${v.confirmed ? "checked" : ""}> ${L("Membership provided guest access")}</label>`
         : "") +
       select("cabin", "Cabin", ["", ...CABINS], v.cabin) +
-      ratings
-        .map((k) =>
-          select(
-            k,
-            (isZh()?L(k):k[0].toUpperCase()+k.slice(1))+" · /5",
-            ["", "1", "2", "3", "4", "5"],
-            String(v[k]),
-          ),
-        )
-        .join("")
+      ratings.map(k => starRating(k, v[k])).join("")
     );
   }
+  function starRating(key, score) {
+    const title = isZh() ? L(key) : key[0].toUpperCase() + key.slice(1);
+    const clear = isZh() ? "清除" : "Clear";
+    const options = [1,2,3,4,5,""].map(n => {
+      const label = n ? (isZh() ? n+" 星" : n+(n===1?" star":" stars")) : clear;
+      return `<label><input type="radio" name="rating-${key}" value="${n}" aria-label="${label}"
+        ${String(score ?? "") === String(n) ? "checked" : ""}>
+        ${n ? '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 15 8.4 22 9.3 17 14.2 18.2 21 12 17.7 5.8 21 7 14.2 2 9.3 9 8.4Z"/></svg>' : clear}</label>`;
+    });
+    return `<fieldset class="rating"><legend>${esc(title)}</legend><div>${options.join("")}</div></fieldset>`;
+  }
   function visitValues() {
-    const result = Object.fromEntries(ratings.map((k) => [k, number(k)]));
+    const result = Object.fromEntries(ratings.map(k => {
+      const score = document.querySelector(`input[name="rating-${k}"]:checked`)?.value;
+      return [k, score ? Number(score) : null];
+    }));
     if (state.settings.advanced)
       Object.assign(result, {
         cycle: value("primary"),
@@ -2324,6 +2330,62 @@
       ["Cathay", "Personal",...new Set(state.customLounges.filter(l=>l.collection).map(l=>"Personal · "+l.collection))],
       state.settings.network,
     );
+  // Labels depend on the collection, never on the visible filter results.
+  function stampLabel(lounge, collection) {
+    const peers = collection.filter(l => l.airport === lounge.airport);
+    if (peers.length === 1) return lounge.airport;
+    const shortName = l => {
+      const name = l.name.replace(/^The\s+/i, "").split(",")[0].trim();
+      return /^Cathay Pacific\b/i.test(name) ? l.airport : name;
+    };
+    const name = shortName(lounge);
+    const matches = peers.filter(l => shortName(l) === name && l.class === lounge.class);
+    const suffix = matches.length > 1 ? lounge.terminal || lounge.location : "";
+    return [name, lounge.class, suffix].filter(Boolean).join(" - ");
+  }
+
+  // Original monochrome linework, in a shared 160 × 70 coordinate system.
+  const peaks = "M3 51l24-18 9 4 21-19 10 5 9-6 26 21 12-7 14 11 10-4 19 13M27 33l-6 11 15-7m21-19-8 17 11-8 7 2 9-12 5 15 6 2";
+  const harbour = "M6 54V43h9v-8h6v13h4V27h6v15h5V31h7v15h4V20l8-3v29h4V34h6v14h6V29l10-13v32h4V35h5v8h5V25h3v-6h5v6h3v21h6v-9h7v10h5v-6h6v13Z";
+  const tokyo = "M50 54Q67 41 73 10h2q4 29 23 44H87q-13-16-26 0ZM64 31h21M61 35h26M74 10V1M68 21h12";
+  const skylines = {
+    HKG: [harbour,"M71 29l10 10-10 9m10-9L71 48m2-21V12m7 6V6M50 22v21m50-24V9M139 50V25m-2 3-11 16 11-2zm5 4 9 12h-9zM124 49h30l-5 5h-19Z"],
+    LHR: ["M3 54V42h7v-7h4v7h4V31h8v-7l5-13 5 13v30h5V39h27v-6h6v21h5V28h5l6-17 6 17h4v26h5V43h8v11Z","M31 11V4M90 11V3M79 29h21M80 41h20M85 44v9m5-9v9m5-9v9M45 43v8m6-8v8m6-8v8m6-8v8M119 54l12-22 11 22M110 32a21 21 0 1 0 42 0 21 21 0 1 0-42 0M110 32h42m-21-21v42m-15-36 30 30m0-30-30 30M85 35a5 5 0 1 0 10 0 5 5 0 1 0-10 0m5-3v3l3 1"],
+    BKK: ["M9 54V44l14-10 14 10v10h6V39h4V28l4-10 4 10v11h6v-8h5v-9l4-6 3-13 3 13 4 6v9h5v8h6V28l4-10 4 10v11h4v15h7V42l17-14 17 14v12Z","M4 44q9 0 19-14 8 13 18 14M60 39h26M64 32h18M68 24h10M73 44v10M106 42q10 0 21-18 11 18 21 18M117 45v9m10-10v10m10-9v9"],
+    SFO: ["M4 54V42l12-6 11 4 9-2 8 16ZM116 54l8-13 12 1 9-6 11 8v10Z","M3 39Q34 32 43 9Q80 61 117 9Q129 33 157 39M3 43H157M40 54V6h6v48M114 54V6h6v48M40 18h6m-6 6h6m-6 6h6m68-12h6m-6 6h6m-6 6h6M53 21v22m9-15v15m9-10v10m9-9v9m9-10v10m9-15v15m9-22v22"],
+    YVR: ["M10 54l9-16 9 16h10V44h7V34h7v13h5V27h8v17h7v-6h6v16h7V42h12v12h9V41l11-11v24h13l9-21 10 21Z","M19 30l-8 14h16Zm120-7-8 18h16ZM91 42V28m-7 0h14l-3 5h-8Z"],
+    HND: [tokyo,"M17 54V43h8v-7h7v18m76 0V35h8v19m6 0V24h6v30m5 0V40h9v14"],
+    NRT: [tokyo,"M5 54Q42 45 64 21M84 22q38 31 70 32"],
+    TPE: ["M61 54V43l-4-9h4l-3-9h4l-3-9h6l-1-6h11l-1 6h6l-3 9h4l-3 9h4l-4 9v11Z","M70 10V1M62 25h15m-16 9h17m-17 9h17M22 54V40h9v14m4 0V31h10v23m49 0V37h9v17m7 0V27h8v27m5 0V40h15v14"],
+    CDG: ["M49 54Q72 37 76 6h3q4 31 27 48H94q-16-21-33 0ZM65 32h25v4H65Z","M77 6V1M69 23h17M7 54V43h12l8-7 8 7h6v11m70 0V37h20v17m-14 0V43h8v11m9 0V44h16v10"],
+    SIN: ["M15 54V36h7v18h6V21h8v33h7V29h6v25h9V24h9v30h9V24h9v30h9V24h9v30h8V40h6v14ZM51 18q24 5 61-3l-8 10H58Z","M130 54V29l-11-9h22l-11 9m13 25V40l-9-6h18l-9 6"],
+    PEK: ["M24 54V44h10V33h9v-9l32-14 32 14v9h9v11h11v10Z","M13 44h127M26 33h98M36 24h78M75 10V3M42 37v7m9-7v7m9-7v7m9-7v7m9-7v7m9-7v7m9-7v7m9-7v7"],
+    PVG: [harbour,"M138 54V7m-9 47 9-19 10 19M130 35a8 8 0 1 0 16 0 8 8 0 1 0-16 0M134 17a4 4 0 1 0 8 0 4 4 0 1 0-8 0"],
+    ZYK: [harbour,"M132 54l8-48 7 48M140 24v30"],
+    JFK: ["M7 54V36h9v18h8V25h8v29h7V39h9v15h6V21h4V11h5v10h4v33h7V31h7v23h7V17h3V8h4v9h3v37h8V29h9v25h6V36h8v18h5V18h7v36Z","M60 11V2M93 8V1m45 17V9"],
+  };
+  function stampArtwork(airport) {
+    const [shape, detail] = Object.hasOwn(skylines,airport) ? skylines[airport] : ["",""];
+    const hills = !shape || ["HKG","YVR","HND","NRT","TPE","ZYK"].includes(airport);
+    return `<svg aria-hidden="true" viewBox="0 0 160 70" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+      <circle cx="111" cy="16" r="8" opacity=".55"/>
+      <path opacity=".65" d="M16 17q4-2 7 2 3-5 8-5M32 9q3-1 5 2 2-3 5-3"/>
+      ${hills ? `<path d="${peaks}" opacity=".6"/>` : ""}
+      <path class="silhouette" d="${shape}"/><path d="${detail}"/>
+      <path d="M2 54h156M18 59h31m6 0h52m7 0h27M36 64h29m22 0h38"/>
+    </svg>`;
+  }
+  function passportStamp(l,list,collected) {
+    const label=stampLabel(l,list);
+    const favorite=state.favorites.includes(l.id);
+    const accessible=[label, loungeName(l),l.airport,L(l.status),L(collected?"Visited":"To Explore"),favorite?L("Favourites"):""].filter(Boolean).join(" · ");
+    return `<button class="stamp${collected?" ink":""}" data-do="detail" data-arg="${esc(l.id)}" aria-label="${esc(accessible)}">
+      ${stampArtwork(l.airport)}
+      <span class="stamp-label${label===l.airport?" code":""}">${esc(label)}</span>
+      ${collected?'<svg class="seal" aria-hidden="true" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="currentColor"/><path d="M6 11l3 3 7-7" stroke="var(--card)" stroke-width="2" fill="none"/></svg>':""}
+      ${favorite?'<span class="stamp-star" aria-hidden="true">★</span>':""}
+    </button>`;
+  }
   function passport() {
     const list = network(), actual=Tracker.actual(state.visits),
       p = Tracker.collection(actual, list),
@@ -2343,12 +2405,7 @@
       networks() +
       select("airport", "Airport", [["", "All airports"], ...airports], airport) +
       `<div class="segments">${["All", "Visited", "To Explore"].map((x) => action("filter", x, x, filter === x ? "chosen" : "")).join("")}</div><div class="stamps">` +
-      (shown
-        .map(
-          (l) =>
-            `<button data-do="detail" data-arg="${esc(l.id)}"><b class="${seen.has(l.id) ? "ink" : ""}">${esc(l.airport)} ${seen.has(l.id) ? "✓" : ""}</b><span>${esc(loungeName(l))}<small>${esc(L(l.status))} ${state.favorites.includes(l.id) ? "★" : ""}</small></span></button>`,
-        )
-        .join("") || "<p>"+L("No matching lounges")+"</p>") +
+      (shown.map(l=>passportStamp(l,list,seen.has(l.id))).join("") || "<p>"+L("No matching lounges")+"</p>") +
       "</div>" +
       action("custom", "Add personal lounge") +
       "</div>";
@@ -2413,7 +2470,7 @@
         ) +
         input("target", "Target per visit", c.target, "number") +
         (state.settings.advanced
-          ? input("increment", "Incremental status cost", c.increment, "number")
+          ? input("increment", "Incremental acquisition cost", c.increment, "number")
           : ""),
       onSave() {
         const rec = {
@@ -2478,7 +2535,7 @@
   }
   function economics() {
     const c = current();
-    let html = heading(L("Status cost")) + (c?"":action("new", "＋ Add membership"));
+    let html = heading(t("cost.title")) + (c?"":action("new", "＋ Add membership"));
     if (!c && state.spends.length) return html + onboarding(c);
     if (!c)
       return (
@@ -2492,26 +2549,29 @@
     const r = Tracker.summary(state, c, days ? forecast : 0),
       n = r.eligible.length,
       m = (x) => cash(c, x);
-    html +=
-      cycleSelect("cycle", c.id) + onboarding(c) +
-
-      `<section class="jade">${L("Average cost per lounge visit")}<h2>${m(r.average)}</h2>${c.start} – ${c.end} · ${days?(isZh()?"餘下 "+days+" 日":days+" days left"):(isZh()?"已到期":"Expired")}</section>`;
+    const amount = r.pending
+      ? r.pending + copy(" pending FX · incomplete", " 筆待換算 · 總額未完整")
+      : r.cost == null ? L("No entries") : m(r.cost);
+    const expiry = days ? copy(days + " days left", "餘下 " + days + " 日") : copy("Expired","已到期");
+    html += cycleSelect("cycle", c.id) +
+      `<section class="jade cost-summary">
+        <div class="cost-inputs">
+          ${line("Membership acquisition cost", amount)}
+          ${line("Eligible visits", n)}
+        </div>
+        <div class="cost-average">${L("Average cost per lounge visit")}<h2>${esc(m(r.average))}</h2></div>
+        <div class="cost-dates">${c.start} – ${c.end} · ${expiry}</div>
+      </section>` +
+      onboarding(c) +
+      '<div class="manage">'+action("edit","Edit membership")+action("new","Add membership")+"</div>";
     html += panel(
-      line(
-        "Gross acquisition cost",
-        r.pending
-          ? r.pending + (isZh()?" 筆待換算 · 總額未完整":" pending FX · incomplete")
-          : r.cost == null
-            ? L("No entries")
-            : m(r.cost),
-      ) +
-        line("Eligible visits", n) +
-        line("After next visit", m(r.next)) +
-        line("Target per visit", m(c.target)) +
-        line("Additional visits needed", r.needed) +
-        line("Total needed", r.required),
+      line("After next visit", m(r.next)) +
+      line("Target per visit", m(c.target)) +
+      line("Additional visits needed", r.needed) +
+      line("Total needed", r.required)
     );
-    html+='<div class="manage">'+action("edit","Edit membership")+action("new","Add membership")+"</div>"
+    const toggle = (id,label) => `<details id="${id}" class="cost-fold" ${by(id)?.open?"open":""}><summary>${label}</summary>`;
+    html += toggle("cost-analysis", copy("Cost analysis","成本分析"));
     html +=
       '<p class="hint">'+L("Acquisition cost allocation only. Excludes admission fees and wider membership benefits.")+' ' +
       (state.settings.advanced
@@ -2531,23 +2591,8 @@
               m(count && r.cost != null ? r.cost / count : null),
             ),
           )
-          .join("") + line("Incremental status cost", m(c.increment)),
+          .join("") + line("Incremental acquisition cost", m(c.increment)),
       );
-    const review = state.settings.advanced
-      ? r.all.filter((v) => !v.method || v.method==="Unknown" || (!v.cycle && Tracker.membershipMethods.includes(v.method))).concat(r.review)
-      : r.review;
-    if (review.length)
-      html +=
-        "<h3>"+L("Review attribution")+"</h3>" +
-        review
-          .map((v) =>
-            action(
-              "review",
-              v.date + " · " + loungeName(getLounge(v.loungeId)),
-              v.id,
-            ),
-          )
-          .join("");
     if (r.cost != null) {
       const max = Math.max(10, n + 10, r.required || 0, n + forecast),
         height = Math.max(1, r.cost, c.target || 0),
@@ -2573,12 +2618,24 @@
             line("Estimated final average", m(r.forecast)),
         );
     }
+    html += "<h3>"+L("Cycle comparison")+"</h3>" + panel(comparison()) + "</details>";
+    const review = state.settings.advanced
+      ? r.all.filter((v) => !v.method || v.method==="Unknown" || (!v.cycle && Tracker.membershipMethods.includes(v.method))).concat(r.review)
+      : r.review;
+    if (review.length)
+      html += toggle("access-review", L("Review attribution")+" · "+review.length) +
+        review
+          .map((v) =>
+            action(
+              "review",
+              v.date + " · " + loungeName(getLounge(v.loungeId)),
+              v.id,
+            ),
+          )
+          .join("")+"</details>";
     return (
       html +
-      "<h3>"+L("Cycle comparison")+"</h3>" +
-      panel(comparison()) +
-      action("addCost", "＋ Add acquisition cost")+
-      action("remove-cycle",copy("Remove membership","移除會籍"),"","remove-link")
+      action("addCost", "＋ Add acquisition cost")
     );
   }
   function filteredVisits() {

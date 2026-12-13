@@ -927,7 +927,7 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}
 h1,header{font-size:24px;font-weight:660;letter-spacing:-.7px;margin:0 0 16px}
 header{display:flex;align-items:center;gap:10px;font-size:20px}
 h3{font-size:17px;margin:16px 0 8px}
-.jade,.panel,.stamps button,.control{border-radius:16px;background:var(--card);padding:16px;margin:12px 0}
+.jade,.panel,.control{border-radius:16px;background:var(--card);padding:16px;margin:12px 0}
 .jade{background:#123d35;color:#fff;padding:24px;font-size:14px;line-height:1.5}
 .jade strong,.jade progress{color:#ead1a3}
 .jade h2{font-size:32px;margin:12px 0;letter-spacing:-1px}
@@ -945,10 +945,6 @@ progress::-webkit-progress-value{background:#c4a36a}
 .segments button{flex:1;padding:4px;font-size:14px}
 .chosen{background:var(--card);color:var(--green)}
 .hint,small{display:block;color:var(--secondary);line-height:1.5;font-size:14px}
-.stamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(288px,100%),1fr));gap:8px;margin:16px 0}
-.stamps button{display:flex;gap:16px;text-align:left;align-items:center;margin:0}
-.stamps b{border:1px dashed var(--secondary);border-radius:50%;flex:none;width:64px;height:64px;display:grid;place-content:center;text-align:center;font-size:14px;color:var(--secondary)}
-.stamps .ink{border:4px double var(--green);color:var(--green);transform:rotate(-9deg)}
 .control,.pair{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;padding:8px 12px}
 .control input,.control select{min-width:0;width:57%;text-align:right;font-size:16px;background:transparent}
 .control input[type=checkbox]{width:24px}
@@ -1018,3 +1014,104 @@ input[type="checkbox"] {
 }
 .sheet:has(#batch-list) .control { margin-block: 8px; }
 .batch-row:has(input:checked) { background: var(--green-soft); }
+
+/* Passport impressions */
+.stamps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  margin: 20px 0;
+}
+@media (min-width: 560px) {
+  .stamps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.stamp {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 8px 12px;
+  border: 1px dashed currentColor;
+  border-radius: 18px;
+  color: var(--secondary);
+  background: transparent;
+}
+.stamp.ink {
+  color: var(--green);
+  background: var(--card);
+  border: 2px solid;
+  padding: 13px 7px 11px;
+  transform: rotate(-1.5deg);
+}
+.stamp.ink:nth-child(2n) { transform: rotate(1.25deg); }
+.stamp.ink::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid currentColor;
+  opacity: .65;
+  border-radius: 13px;
+}
+.stamp svg:first-child { display: block; width: 88%; max-width: 170px; }
+.stamp:not(.ink) svg { opacity: .72; }
+.stamp.ink .silhouette { fill: currentColor; fill-opacity: .32; }
+.stamp-label { font-size: clamp(13px,3.6vw,16px); font-weight: 650; line-height: 22px; }
+.stamp-label.code { font-size: 18px; letter-spacing: .16em; padding-left: .16em; }
+.seal,.stamp-star { position: absolute; top: 7px; width: 20px; }
+.seal { right: 7px; }
+.stamp-star { left: 7px; font-size: 14px; }
+
+/* Lounge Cost */
+.tab[data-tab=cost] { flex: 1.45; }
+.cost-summary { padding: 20px; }
+.cost-inputs { display: flex; justify-content: space-between; gap: 12px; }
+.cost-inputs .pair {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.cost-inputs .pair:last-child { flex: none; align-items: flex-end; }
+.cost-inputs .pair strong {
+  color: inherit;
+  font-size: clamp(18px,5.6vw,26px);
+  font-weight: 600;
+  margin: 0;
+  text-align: left;
+}
+.cost-average {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #ffffff40;
+  color: #ead1a3;
+}
+.cost-average h2 { color: white; margin: 4px 0 8px; font-size: clamp(28px,8.5vw,40px); line-height: 1.2; }
+.cost-dates { font-size: 13px; color: #d4e2df; }
+.cost-fold { border-block-end: 1px solid var(--separator); margin: 8px 0; }
+.cost-fold summary { min-height: 52px; }
+@media(max-width: 350px) {
+  .cost-inputs .pair { font-size: 12px; }
+  .cost-dates { font-size: 12px; }
+  .tab[data-tab=cost] { flex: 1.6; }
+}
+
+.rating { border: 0; margin: 0; padding: 0 12px 8px; min-width: 0; }
+.rating legend { padding: 0; font-size: 14px; }
+.rating div { display: flex; justify-content: space-between; max-width: 360px; }
+.rating label {
+  position: relative; display: grid; place-items: center; width: 44px; height: 44px;
+  color: var(--green); font-size: 14px; cursor: pointer; border-radius: 8px;
+}
+.rating input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.rating label:focus-within { outline: 2px solid currentColor; outline-offset: -2px; }
+.rating svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.rating label:has(:checked) svg,
+.rating label:has(~ label:not(:last-child) :checked) svg { fill: currentColor; }
+@media (max-width: 340px) { .rating { padding-inline: 4px; } }

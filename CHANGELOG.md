@@ -46,3 +46,11 @@ Synthetic 375px Chromium previews show [merge](tests/previews/qa-merge.png), [ba
 The first future-visit browser assertion incorrectly expected the entire HKD 12,150 acquisition cost as the average. Both engines failed that assertion. The fixture contains two valid same-day visits with distinct IDs. The corrected test asserts two eligible visits and HKD 6,075, then checks Advanced mode before and after correcting the future date. Both reruns passed. Screenshot review also caught hidden native checkboxes, now restored and tested.
 
 Storage exceptions were injected into isolated test profiles. Real disk exhaustion, simultaneous multi-tab writes, device eviction, physical iPhone Safari and Home Screen behaviour, native sharing and VoiceOver remain unverified. WebKit offline tests used server outage, as described above. Independent QA recheck and Kevin's UAT and approval are outstanding.
+
+### Passport, Lounge Cost and star ratings · shell v23
+
+- [Passport](tests/previews/passport.png) uses monochrome destination stamps. Labels use the full selected collection so filtering preserves the distinction between lounges at the same airport.
+- [Lounge Cost](tests/previews/cost.png) leads with acquisition cost, eligible visits and average cost per visit. Cost analysis expands to show the curve, forecast, comparison and applicable Advanced metrics.
+- [Visit ratings](tests/previews/ratings.png) use five tappable stars and Clear for each category. Existing scores stay numeric and cleared values remain unrated. No changes to the data model or calculation rules.
+
+Both Node suites passed (14 cases). Chromium and WebKit passed tests/browser.py and tests/remediation.py using synthetic records. Checks included stamp labels before and after filtering, collapsed analysis and forecast edits, rating persistence after reload, keyboard selection, clearing a score, Passport averages, 44px targets at 320px and the simulated v23 to v24 cache update. Chromium also passed the selected axe checks. Physical iPhone Safari, Home Screen and VoiceOver remain pending.

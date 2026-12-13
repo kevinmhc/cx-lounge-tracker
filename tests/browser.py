@@ -39,7 +39,25 @@ with sync_playwright() as pw:
  act('log')
  click('#pick-lounge-btn')
  click('[data-pick]')
+ click('.optional summary')
+ def stars(name,n):
+  return p.locator(f'input[name="rating-{name}"][value="{n}"]')
+ for key,n in [('overall',4),('food',3),('ambience',5),('shower',2)]:
+  stars(key,n).click()
  save()
+ p.reload()
+ p.set_viewport_size({'width':320,'height':812})
+ click('[data-edit-visit]')
+ assert p.locator('.rating input').evaluate_all('els=>els.length===24 && els.every(e=>e.offsetWidth>=44 && e.offsetHeight>=44 && e.getBoundingClientRect().right<=innerWidth)')
+ assert p.locator('.rating').first.evaluate('e=>[...e.querySelectorAll("svg")].filter(s=>getComputedStyle(s).fill!=="none").length')==4
+ assert stars('overall',4).is_checked() and stars('shower',2).is_checked()
+ stars('food',3).press('ArrowRight')
+ stars('shower','').click()
+ save()
+ visit=p.evaluate("JSON.parse(localStorage.getItem('cx-lounge-tracker-v2')).visits[0]")
+ assert [visit[k] for k in ['overall','food','ambience','shower']]==[4,4,5,None]
+
+ p.set_viewport_size({'width':375,'height':812})
  assert not errors,errors
  tab('cost')
  act('new')
@@ -65,11 +83,26 @@ with sync_playwright() as pw:
  assert p.input_value('#spend-amount')=='10'
  assert p.input_value('#spend-cur')=='USD'
  click('#delete-spend')
+ assert p.inner_text('#view-cost h1')=='Lounge Cost'
+ assert p.inner_text('.tab[data-tab=cost]').strip()=='Lounge Cost'
+ assert 'HKD 12,000.00' in p.inner_text('.cost-average')
+ assert p.inner_text('.cost-inputs .pair:last-child').strip().endswith('1')
+ assert not p.locator('#cost-analysis').evaluate('el=>el.open')
+ click('#cost-analysis summary')
  p.fill('#forecast','18')
  p.locator('#forecast').blur()
  assert '631.58' in p.inner_text('#view-cost')
+ assert p.locator('#cost-analysis').evaluate('el=>el.open')
+ click('#cost-analysis summary')
  tab('passport')
+ for key,label in [('bkk-cx','BKK'),('yvr-cx','YVR'),('sfo-cx','SFO'),('hkg-wing-first','Wing - First'),('hkg-pier-business','Pier - Business'),('lhr-first','LHR - First'),('lhr-business','LHR - Business')]:
+  assert p.inner_text(f'.stamp[data-arg="{key}"] .stamp-label')==label
+ assert p.locator('.stamp.ink').count()==1 and p.locator('.stamp:not(.ink)').count()>0
+ click('[data-arg="Visited"]')
+ assert p.inner_text('.stamp-label')=='Wing - First'
+ click('[data-arg="All"]')
  act('detail')
+ assert p.locator('.sheet .pair strong').all_text_contents()[-4:]==['4.0 / 5','4.0 / 5','5.0 / 5','—']
  act('favorite')
  tab('visits')
  click('[data-arg="Calendar"]')
@@ -78,6 +111,7 @@ with sync_playwright() as pw:
  tab('settings')
  p.select_option('#mode','Advanced')
  tab('cost')
+ click('#access-review summary')
  act('review')
  p.select_option('#method','Airline membership')
  p.select_option('#primary',index=1)
@@ -205,7 +239,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"22"','"23"'))
+ worker.write_text(worker.read_text().replace('"23"','"24"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -214,7 +248,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v23')&&!keys.includes('cx-lounge-tracker-v22'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v24')&&!keys.includes('cx-lounge-tracker-v23'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'
@@ -228,7 +262,10 @@ with sync_playwright() as pw:
  p.fill("#collection","Sample")
  save()
  p.select_option("#network","Personal · Sample")
- assert "Example" in p.inner_text("#view-passport")
+ assert p.inner_text(".stamp-label")=="AAA"
+ act("detail")
+ assert "Example" in p.inner_text(".sheet")
+ click('[data-sheet-close]')
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v2','broken')")
  p.reload()
  assert "Unable to load data" in p.inner_text("body")
