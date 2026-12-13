@@ -103,13 +103,13 @@
       "settings.import": "Import JSON backup",
       "settings.clear": "Clear all data",
       "settings.about": "About",
-      "settings.aboutBody": "This page logs Cathay Pacific–operated lounges only. All of your visits, spend and notes stay in this browser (localStorage). Nothing is uploaded. Export a JSON backup if you switch phones. No passport, membership or card details are stored in the app itself.",
+      "settings.aboutBody": "The preset collection covers known Cathay Pacific lounges. You can add personal lounges. All of your visits, spend and notes stay in this browser (localStorage). Nothing is uploaded. Export a JSON backup if you switch phones. No passport, membership or card details are stored in the app itself.",
       "settings.presetCount": "{n} official Cathay lounges are preset, including temporarily closed ones and the new JFK Terminal 6 lounge (opening soon as of 1 Dec 2026).",
       "settings.exported": "Backup downloaded",
       "settings.imported": "Backup restored",
       "settings.importBad": "That file doesn’t look like a tracker backup.",
       "settings.cleared": "All data cleared",
-      "settings.clearConfirm": "Delete all visits, spend and custom lounges on this device? This cannot be undone unless you have a backup.",
+      "settings.clearConfirm": "Reset live data, memberships and preferences? Recovery copies and original v1 data will remain.",
       "settings.importConfirm": "Replace all data on this device with the backup?",
       "settings.deleteCustom": "Remove this custom lounge? Visits logged against it will be kept, but the lounge name may show as unknown if you delete it.",
       "common.cancel": "Cancel",
@@ -311,6 +311,8 @@
     return (state && state.settings && state.settings.lang) === "zh-Hant" ? "zh-Hant" : "en";
   }
   function t(key, vars) {
+    const labels={"tab.passport":["Passport","護照"],"tab.stats":["Insights","洞察"],"tab.cost":["Cost","成本"]}
+    if(labels[key])return labels[key][+isZh()]
     var table = I18N[lang()] || I18N.en;
     var s = table[key] || I18N.en[key] || key;
     if (vars) {
@@ -343,66 +345,28 @@
       }
     };
   }
-  function load() {
-    var raw;
-    try { raw = localStorage.getItem(STORAGE_KEY); } catch (err) { raw = null; }
-    var data = defaultState();
-    var persist = false;
-    if (raw) {
-      try {
-        var parsed = JSON.parse(raw);
-        data = migrate(parsed);
-        var prev = (parsed && parsed.settings) || {};
-        if (prev.targetTier && !prev.currentTier) persist = true;
-      } catch (err) { data = defaultState(); }
+  const liveKey="cx-lounge-tracker-v2"
+  let snapshot
+  function migrate(data){return Tracker.migrate(data,defaultState().settings,presets())}
+  function load(){
+    snapshot=localStorage.getItem(liveKey)
+    const original=snapshot??localStorage.getItem(STORAGE_KEY)
+    state=migrate(original===null?defaultState():JSON.parse(original))
+    if(snapshot===null)save()
+    return state
+  }
+  function save(){
+    try{
+      const raw=JSON.stringify(state)
+      migrate(JSON.parse(raw))
+      if(localStorage.getItem(liveKey)!==snapshot)throw Error("Changed in another window")
+      localStorage.setItem(liveKey,raw)
+      snapshot=raw
+    }catch(error){
+      if(snapshot)state=JSON.parse(snapshot)
+      alert("Save failed. Check storage or reload to see changes in another window. "+error.message)
+      throw error
     }
-    state = data;
-    if (persist) save();
-    return state;
-  }
-  function migrate(parsed) {
-    var base = defaultState();
-    if (!parsed || typeof parsed !== "object") return base;
-    base.visits = Array.isArray(parsed.visits) ? parsed.visits.map(normalizeVisit).filter(Boolean) : [];
-    base.spends = Array.isArray(parsed.spends) ? parsed.spends.map(normalizeSpend).filter(Boolean) : [];
-    base.customLounges = Array.isArray(parsed.customLounges) ? parsed.customLounges.map(normalizeCustom).filter(Boolean) : [];
-    var s = parsed.settings || {};
-    base.settings.currency = CURRENCIES.indexOf(s.currency) >= 0 ? s.currency : "HKD";
-    var incomingTier = s.currentTier;
-    if (incomingTier == null || incomingTier === "") incomingTier = s.targetTier;
-    base.settings.currentTier = TIERS.indexOf(incomingTier) >= 0 ? incomingTier : "";
-    var y = parseInt(s.targetYear, 10);
-    base.settings.targetYear = y >= 2000 && y <= 2100 ? y : new Date().getFullYear();
-    var ts = s.targetSpend;
-    base.settings.targetSpend = (ts === null || ts === "" || ts === undefined) ? null : (isFinite(Number(ts)) && Number(ts) >= 0 ? Number(ts) : null);
-    base.settings.lang = (s.lang === "zh-Hant" || s.lang === "en") ? s.lang : preferLang();
-    return base;
-  }
-  function normalizeVisit(v) {
-    if (!v || typeof v !== "object") return null;
-    return {
-      id: String(v.id || uid()),
-      loungeId: String(v.loungeId || ""),
-      date: String(v.date || "").slice(0, 10),
-      flightNo: String(v.flightNo || ""),
-      cabin: CABINS.indexOf(v.cabin) >= 0 ? v.cabin : "",
-      notes: String(v.notes || ""),
-      createdAt: v.createdAt || nowIso(),
-      updatedAt: v.updatedAt || v.createdAt || nowIso()
-    };
-  }
-  function normalizeSpend(v) {
-    if (!v || typeof v !== "object") return null;
-    var amount = Number(v.amount);
-    return {
-      id: String(v.id || uid()),
-      date: String(v.date || "").slice(0, 10),
-      description: String(v.description || ""),
-      amount: isFinite(amount) ? amount : 0,
-      currency: CURRENCIES.indexOf(v.currency) >= 0 ? v.currency : "HKD",
-      createdAt: v.createdAt || nowIso(),
-      updatedAt: v.updatedAt || v.createdAt || nowIso()
-    };
   }
   function normalizeCustom(v) {
     if (!v || typeof v !== "object" || !v.name) return null;
@@ -418,22 +382,11 @@
       location: String(v.location || ""),
       locationZh: String(v.locationZh || v.location || ""),
       class: v.class || "Business",
-      status: "open",
+      status: v.status||"open",
+      operator:v.operator||"",
+      collection:v.collection||"",
       custom: true
     };
-  }
-  function save() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        version: 1,
-        visits: state.visits,
-        spends: state.spends,
-        customLounges: state.customLounges,
-        settings: state.settings
-      }));
-    } catch (err) {
-      toast("Could not save to this browser.");
-    }
   }
   function uid() { return "id_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8); }
   function nowIso() { return new Date().toISOString(); }
@@ -605,11 +558,12 @@
     document.title = t("app.name");
     document.querySelectorAll(".tab").forEach(function (btn) {
       var label = btn.querySelector(".tab-label");
+      if(btn.dataset.tab===currentTab)btn.setAttribute("aria-current","page");else btn.removeAttribute("aria-current")
       if (label) label.textContent = t("tab." + btn.getAttribute("data-tab"));
     });
     var action = document.getElementById("fab-add");
     if (!action) return;
-    if (currentTab === "visits" || currentTab === "cost") {
+    if (currentTab === "cost"&&!current()) {
       action.classList.remove("hidden");
       action.innerHTML = plusSvg();
       action.setAttribute("aria-label", t("plus"));
@@ -619,7 +573,9 @@
     }
   }
   function render() {
+    document.documentElement.dataset.theme=state.settings.theme==="Dark"||(!["Light","Dark"].includes(state.settings.theme)&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"
     updateChrome();
+    if(currentTab==="passport")passport();
     if (currentTab === "visits") renderVisits();
     if (currentTab === "cost") renderCost();
     if (currentTab === "stats") renderStats();
@@ -754,6 +710,21 @@
     var counts = visitCounts();
     var all = visitsSorted();
     var html = '<div class="view-inner visits-layout">';
+    html+=journey(all)
+    if(state.settings.view!=="Calendar"){
+      let month=""
+      for(const v of all){
+        if(month!==v.date.slice(0,7)){
+          if(month)html+="</div>"
+          month=v.date.slice(0,7)
+          html+='<h3>'+esc(formatMonth(month))+'</h3><div class="group">'
+        }
+        html+=visitRowHtml(v)
+      }
+      root.innerHTML=html+(month?"</div>":'<p class="hint">Your first visit will appear here.</p>')+"</div>"
+      bindSwipeRows(root)
+      return
+    }
     html += '<div class="cal-wrap" id="cal-wrap">';
     html += '<div class="cal-head">';
     html += '<button type="button" class="cal-nav" data-cal-nav="-1" aria-label="' + esc(t("visits.calPrev")) + '">' + chevronLeft() + "</button>";
@@ -851,15 +822,16 @@
     return '<div class="field"><span class="field-label">' + esc(label) + "</span>" + control + "</div>";
   }
   function openVisitSheet(existing) {
-    var v = existing || { id: "", loungeId: "", date: selectedYmd || todayYmd(), flightNo: "", cabin: "", notes: "" };
+    var v = existing || { id: "", loungeId: recent()[0]?.id||"", date: (state.settings.view==="Calendar"&&selectedYmd) || todayYmd(), flightNo: "", cabin: "", notes: "" };
     var l = getLounge(v.loungeId);
     var fl = parseFlightNo(v.flightNo);
     var body = '<div class="group form-group">' +
       fieldRow(t("visits.lounge"), '<button type="button" class="picker-btn' + (l ? "" : " placeholder") + '" id="pick-lounge-btn">' +
         esc(l ? loungeName(l) + " · " + l.airport : t("visits.pickLounge")) + "</button>") +
       fieldRow(t("visits.date"), '<input type="date" id="visit-date" value="' + esc(v.date) + '" required>') +
-      fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
-      '<div class="field stacked"><label for="visit-notes">' + esc(t("visits.notes")) + '</label><textarea id="visit-notes" maxlength="500">' + esc(v.notes) + "</textarea></div>" +
+      '<details class="optional" '+(existing||state.settings.advanced?"open":"")+'><summary>Flight, notes & ratings'+(state.settings.advanced?" · Access":"")+'</summary>'+
+      visitOptions(v)+fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
+      '<div class="field stacked"><label for="visit-notes">' + esc(t("visits.notes")) + '</label><textarea id="visit-notes" maxlength="500">' + esc(v.notes) + "</textarea></div></details>" +
       "</div>";
     if (existing) {
       body += '<div class="sheet-actions"><button type="button" class="cta danger block" id="delete-visit">' + esc(t("visits.delete")) + "</button></div>";
@@ -891,7 +863,7 @@
           num.addEventListener("input", function () {
             num.value = num.value.toUpperCase().replace(/[^0-9]/g, "").slice(0, 5);
           });
-          if (!existing) num.focus();
+
         }
         if (existing) {
           sheet.querySelector("#delete-visit").addEventListener("click", function () {
@@ -908,15 +880,20 @@
         var date = sheet.querySelector("#visit-date").value;
         if (!loungeId || !date) { toast(t("common.required")); return false; }
         var rec = {
-          id: v.id || uid(),
+          ...v,...visitValues(sheet,v),id: v.id || uid(),
           loungeId: loungeId,
           date: date,
           flightNo: joinFlightNo(sheet.querySelector("#visit-flight-code").value, sheet.querySelector("#visit-flight-num").value),
-          cabin: v.cabin || "",
+          cabin: sheet.querySelector("#cabin").value,
           notes: sheet.querySelector("#visit-notes").value.trim(),
           createdAt: v.createdAt || nowIso(),
           updatedAt: nowIso()
         };
+        if(rec.cycle&&!state.cycles.some(c=>c.id===rec.cycle&&Tracker.covers(c,rec))){
+          if(!state.settings.advanced&&confirm("Outside assigned membership. Clear the assignment?"))rec.cycle=""
+          else {toast("Choose a membership valid on this date");return false}
+        }
+        if(rec.guests!=null&&(!Number.isSafeInteger(rec.guests)||rec.guests<0)){toast("Guests must be a non-negative whole number");return false}
         if (existing) state.visits = state.visits.map(function (x) { return x.id === rec.id ? rec : x; });
         else state.visits.push(rec);
         save();
@@ -977,6 +954,7 @@
       return tokens.every(function (tok) { return blob.indexOf(tok) >= 0; });
     });
     var html = '<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg><input type="search" id="lounge-q" placeholder="' + esc(t("visits.search")) + '" value="' + esc(query || "") + '"></div>';
+    if(!q&&recent().length)html+='<h3>Recent & favourites</h3>'+recent().map(l=>'<button class="row" data-pick="'+esc(l.id)+'">'+esc(l.airport+" · "+loungeName(l))+'</button>').join("")
     if (!list.length) html += '<p class="muted">' + esc(t("noMatch")) + "</p>";
     groupByAirport(list).forEach(function (g) {
       var sample = g.lounges[0];
@@ -1037,6 +1015,8 @@
       fieldRow(t("airport.label"), '<input type="text" id="c-airport" value="' + esc(l.airport || "") + '" placeholder="HKG" maxlength="8" autocapitalize="characters">') +
       fieldRow(t("city.label"), '<input type="text" id="c-city" value="' + esc(l.city || "") + '">') +
       fieldRow(t("terminal.label"), '<input type="text" id="c-terminal" value="' + esc(l.terminal || "") + '">') +
+      input("operator","Operator",l.operator)+input("collection","Personal collection name",l.collection)+
+      select("status","Status",["open","closed","temporarily unavailable","opening-soon"],l.status)+
       fieldRow(t("class.label"), '<select id="c-class">' + classOpts + "</select>") +
       "</div>";
     if (existing) {
@@ -1063,7 +1043,7 @@
         var rec = normalizeCustom({
           id: l.id || uid(),
           name: name,
-          nameZh: name,
+          nameZh: name,operator:value("operator"),collection:value("collection"),status:value("status"),
           airport: sheet.querySelector("#c-airport").value.trim().toUpperCase() || "XXX",
           city: sheet.querySelector("#c-city").value.trim(),
           terminal: sheet.querySelector("#c-terminal").value.trim(),
@@ -1111,7 +1091,7 @@
     var hero = '<div class="hero-card"><p class="kicker">' + esc(t("cost.total")) + " · " + esc(year) + "</p>" +
       '<p class="big">' + esc(formatMoney(yearTotal, cur)) + "</p>" +
       '<p class="sub">' + esc(t("cost.allTime") + " · " + formatMoney(allTotal, cur)) + otherCurrencyNote(yearSum, cur) + "</p>";
-    if (target) {
+    if (target!=null) {
       var label = t("cost.target", { year: year });
       hero += '<p class="sub" style="margin-top:10px">' + esc(label) + " · " + esc(formatMoney(target, cur)) + "</p>";
       if (pct !== null) {
@@ -1122,7 +1102,7 @@
       hero += '<p class="sub" style="margin-top:10px">' + esc(t("cost.noTarget")) + "</p>";
     }
     hero += "</div>";
-    var html = '<div class="view-inner">' + hero;
+    var html = '<div class="view-inner">' + economics()+'<details><summary>Annual spend · legacy target</summary>'+hero+'</details>';
     if (!all.length) {
       html += '<div style="height:16px"></div>' + emptyState(t("cost.empty.title"), t("cost.empty.body"), t("cost.empty.cta"), "add-spend");
     } else {
@@ -1131,7 +1111,7 @@
         html += '<div class="swipe-row" data-swipe="spend:' + esc(s.id) + '">' +
           '<button type="button" class="swipe-delete" data-delete-spend="' + esc(s.id) + '">' + esc(t("common.delete")) + "</button>" +
           '<button type="button" class="row swipe-front" data-edit-spend="' + esc(s.id) + '"><div class="row-main"><p class="row-title">' + esc(s.description || "—") + '</p><p class="row-sub">' +
-          esc(formatDate(s.date)) + '</p></div><div class="row-meta">' + esc(formatMoney(s.amount, s.currency)) + "</div>" + chevron() + "</button></div>";
+          esc(formatDate(s.date)+" · "+(cycleLabel(s.cycle)||"Unassigned")) + '</p></div><div class="row-meta">' + esc(formatMoney(s.amount, s.currency)) + "</div>" + chevron() + "</button></div>";
       });
       html += "</div>";
     }
@@ -1140,12 +1120,13 @@
     bindSwipeRows(root);
   }
   function openSpendSheet(existing) {
-    var s = existing || { id: "", date: todayYmd(), description: "", amount: "", currency: state.settings.currency };
+    var s = existing || { id: "", date: todayYmd(), description: "", amount: "", currency: current()?.currency||state.settings.currency,cycle:current()?.id };
     var curOpts = CURRENCIES.map(function (c) {
       return '<option value="' + c + '"' + (s.currency === c ? " selected" : "") + ">" + c + "</option>";
     }).join("");
     var body = '<div class="group form-group">' +
       fieldRow(t("visits.date"), '<input type="date" id="spend-date" value="' + esc(s.date) + '">') +
+      cycleSelect("assignment",s.cycle,"Unassigned")+input("equivalent","Confirmed equivalent in cycle currency · foreign only",s.equivalent,"number")+
       fieldRow(t("cost.desc"), '<input type="text" id="spend-desc" value="' + esc(s.description) + '" placeholder="' + esc(t("cost.descPh")) + '">') +
       fieldRow(t("cost.amount"), '<input type="number" id="spend-amount" inputmode="decimal" step="0.01" min="0" value="' + esc(s.amount === "" ? "" : s.amount) + '">') +
       fieldRow(t("cost.currency"), '<select id="spend-cur">' + curOpts + "</select>") +
@@ -1172,9 +1153,9 @@
         var description = sheet.querySelector("#spend-desc").value.trim();
         var amount = Number(sheet.querySelector("#spend-amount").value);
         var date = sheet.querySelector("#spend-date").value;
-        if (!description || !date || !isFinite(amount) || amount < 0) { toast(t("common.amountRequired")); return false; }
+        if (!sheet.querySelector("#spend-amount").value || !description || !date || !isFinite(amount) || amount < 0) { toast(t("common.amountRequired")); return false; }
         var rec = {
-          id: s.id || uid(),
+          ...s,cycle:value("assignment"),equivalent:number("equivalent"),unit:state.cycles.find(c=>c.id===value("assignment"))?.currency||"",id: s.id || uid(),
           date: date,
           description: description,
           amount: amount,
@@ -1182,6 +1163,8 @@
           createdAt: s.createdAt || nowIso(),
           updatedAt: nowIso()
         };
+        if(rec.equivalent!=null&&(!rec.unit||rec.equivalent<0||rec.currency===rec.unit)){toast("Check conversion and membership");return false}
+        if(existing&&rec.equivalent!=null&&(s.unit!==rec.unit||s.amount!==amount||s.currency!==rec.currency)&&!confirm("Confirm "+rec.equivalent+" "+rec.unit+" for this transaction?"))return false
         if (existing) state.spends = state.spends.map(function (x) { return x.id === rec.id ? rec : x; });
         else state.spends.push(rec);
         save();
@@ -1190,13 +1173,13 @@
       }
     });
   }
-  function computeStats(yearFilter) {
-    var visits = visitsSorted();
+  function computeStats(yearFilter,rows) {
+    var visits = rows||visitsSorted();
     if (yearFilter && yearFilter !== "all") {
       visits = visits.filter(function (v) { return yearOf(v.date) === String(yearFilter); });
     }
-    var loungeCounts = {};
-    var airportCounts = {};
+    var loungeCounts = Object.create(null);
+    var airportCounts = Object.create(null);
     var monthCounts = {};
     var unique = {};
     visits.forEach(function (v) {
@@ -1315,25 +1298,9 @@
   function renderStats() {
     var root = document.getElementById("view-stats");
     var years = Array.from(new Set(state.visits.map(function (v) { return yearOf(v.date); }).filter(Boolean))).sort();
-    var selected = root.dataset.year || "all";
-    if (selected !== "all" && years.indexOf(selected) < 0) selected = "all";
-    var st = computeStats(selected);
-    var cur = state.settings.currency;
-    var spendRows = state.spends.filter(function (s) { return selected === "all" || yearOf(s.date) === selected; });
-    var spendMap = sumsByCurrency(spendRows);
-    var spendTotal = spendMap[cur] || 0;
-    var avg = (st.total > 0 && spendRows.some(function (s) { return s.currency === cur; })) ? (spendTotal / st.total) : null;
-    var html = '<div class="view-inner">';
-    if (years.length > 1) {
-      html += '<div class="group" style="margin-bottom:14px">';
-      html += '<button type="button" class="row" data-stats-year="all"><div class="row-main"><p class="row-title">' + esc(t("stats.allYears")) + "</p></div>" +
-        (selected === "all" ? '<span class="badge badge-business">✓</span>' : "") + "</button>";
-      years.slice().reverse().forEach(function (y) {
-        html += '<button type="button" class="row" data-stats-year="' + esc(y) + '"><div class="row-main"><p class="row-title">' + esc(y) + "</p></div>" +
-          (selected === y ? '<span class="badge badge-business">✓</span>' : "") + "</button>";
-      });
-      html += "</div>";
-    }
+    const selected=insightYear
+    const st=computeStats(selected,filteredVisits())
+    let html='<div class="view-inner">'+insights(st,years)
     if (!st.total) {
       html += emptyState(t("stats.empty"), "", "", "") + "</div>";
       root.innerHTML = html;
@@ -1341,14 +1308,7 @@
     }
     var topL = st.loungeRank[0];
     var topA = st.airportRank[0];
-    var collectionPct = st.presetTotal ? Math.round((st.uniquePresetCount / st.presetTotal) * 100) : 0;
-    html += '<div class="stats-grid">';
-    html += tile(t("stats.visits"), String(st.total));
-    html += tile(t("stats.collection"), collectionPct + "%", t("stats.ofPresets", { n: st.uniquePresetCount, total: st.presetTotal }));
-    html += tile(t("stats.unique"), String(st.uniqueCount));
-    html += avg !== null
-      ? tile(t("stats.avg"), formatMoney(avg, cur), t("stats.avgHint", { currency: cur }))
-      : tile(t("stats.avg"), "—", t("stats.avgEmpty"));
+    html+='<details><summary>Visit highlights</summary><div class="stats-grid">'
     var topLoungeDisp = topL ? mostLoungeDisplay(getLounge(topL.key)) : { title: t("stats.noRank"), subtitle: "" };
     html += tile(t("stats.mostLounge"), topLoungeDisp.title, topLoungeDisp.subtitle, "lounge-main", topLoungeDisp.subtitle ? "room-line" : "");
     html += tile(t("stats.mostAirport"), topA ? airportShortName(topA) : t("stats.noRank"), topA ? String(topA.count) : "", "one-line");
@@ -1357,10 +1317,7 @@
     html += tile(t("stats.streak"), t("stats.streakVal", { n: st.streak }));
     html += tile(t("stats.busiest"), st.busiest ? formatMonth(st.busiest) : "—", st.busiest ? String(st.monthCounts[st.busiest]) : "");
     html += "</div>";
-    var mixed = Object.keys(spendMap).filter(function (k) { return k !== cur && spendMap[k]; });
-    if (mixed.length) {
-      html += '<p class="foot-note">' + esc(t("stats.avgMixed", { currency: cur, other: mixed.map(function (k) { return formatMoney(spendMap[k], k); }).join(" · ") })) + "</p>";
-    }
+    html+="</details>"
     html += '<div class="section-title">' + esc(t("stats.byMonth")) + '</div><div class="card month-chart">' + monthChart(st.monthCounts, selected) + "</div>";
     html += '<div class="section-title">' + esc(t("stats.rankingLounges")) + '</div><div class="card bar-list">' + barList(st.loungeRank.slice(0, 8)) + "</div>";
     html += '<div class="section-title">' + esc(t("stats.rankingAirports")) + '</div><div class="card bar-list">' + barList(st.airportRank) + "</div>";
@@ -1389,52 +1346,21 @@
   function monthChart(monthCounts, yearFilter) {
     var keys = Object.keys(monthCounts).sort();
     if (!keys.length) return "";
-    var start, end;
-    if (yearFilter && yearFilter !== "all") {
-      start = yearFilter + "-01";
-      end = yearFilter + "-12";
-    } else {
-      end = keys[keys.length - 1];
-      var p = end.split("-").map(Number);
-      var sd = new Date(p[0], p[1] - 12, 1);
-      start = sd.getFullYear() + "-" + String(sd.getMonth() + 1).padStart(2, "0");
-      if (keys[0] < start) start = keys[0];
-    }
-    var months = [];
-    var curM = start;
-    while (curM <= end) {
-      months.push(curM);
-      var parts = curM.split("-").map(Number);
-      var nd = new Date(parts[0], parts[1], 1);
-      curM = nd.getFullYear() + "-" + String(nd.getMonth() + 1).padStart(2, "0");
-      if (months.length > 36) break;
-    }
-    var max = 1;
-    months.forEach(function (m) { if ((monthCounts[m] || 0) > max) max = monthCounts[m]; });
-    var w = 1000, h = 140, padL = 8, padR = 8, padT = 12, padB = 28;
-    var slot = (w - padL - padR) / months.length;
-    var barW = Math.max(4, Math.min(28, slot * 0.62));
-    var partsSvg = ['<svg viewBox="0 0 ' + w + " " + h + '" role="img">'];
-    months.forEach(function (m, i) {
-      var c = monthCounts[m] || 0;
-      var bh = c === 0 ? 0 : Math.max(4, (c / max) * (h - padT - padB));
-      var x = padL + i * slot + (slot - barW) / 2;
-      var y = h - padB - bh;
-      partsSvg.push('<rect class="' + (c ? "col" : "col-muted") + '" x="' + x + '" y="' + y + '" width="' + barW + '" height="' + (c ? bh : 3) + '" rx="3"></rect>');
-      var show = months.length <= 12 || i === 0 || i === months.length - 1 || m.endsWith("-01") || m.endsWith("-07");
-      if (show) {
-        var label = isZh() ? (Number(m.slice(5, 7)) + "月") : m.slice(5, 7);
-        if (m.endsWith("-01") || months.length > 12) label = isZh() ? m.slice(0, 4) + "/" + Number(m.slice(5, 7)) : m.slice(2, 4) + "/" + m.slice(5, 7);
-        partsSvg.push('<text class="axis" x="' + (x + barW / 2) + '" y="' + (h - 8) + '" text-anchor="middle">' + esc(label) + "</text>");
-      }
-    });
-    partsSvg.push("</svg>");
-    return partsSvg.join("");
+    const months = yearFilter==="all" ? keys : Array.from({length:12},(_,i)=>yearFilter+"-"+String(i+1).padStart(2,"0"));
+    const max=Math.max(...Object.values(monthCounts));
+    return months.map(m=>{
+      const n=monthCounts[m]||0;
+      return '<div class="trend"><span>'+esc(yearFilter==="all"?m:m.slice(-2))+'</span><progress value="'+n+'" max="'+max+'"></progress><b>'+n+'</b></div>';
+    }).join("");
   }
   function renderSettings() {
     var root = document.getElementById("view-settings");
     var s = state.settings;
     var html = '<div class="view-inner">';
+    html+=preferences()+'<div class="group">'
+    html += '<button type="button" class="row" data-action="export"><div class="row-main"><p class="row-title">' + esc(t("settings.export")) + "</p></div>" + chevron() + "</button>";
+    html += '<button type="button" class="row" data-action="import"><div class="row-main"><p class="row-title">' + esc(t("settings.import")) + "</p></div>" + chevron() + "</button>";
+    html+='</div><h3>Preferences · v2.0</h3>'
     html += '<div class="section-title">' + esc(t("settings.language")) + '</div><div class="group">';
     html += settingRow("lang", "en", t("settings.lang.en"), s.lang === "en");
     html += settingRow("lang", "zh-Hant", t("settings.lang.zh"), s.lang === "zh-Hant");
@@ -1469,8 +1395,6 @@
     }
     html += '<div class="cta-row"><button type="button" class="cta secondary" data-action="add-custom">' + esc(t("visits.custom")) + "</button></div>";
     html += '<div class="section-title">' + esc(t("settings.data")) + '</div><div class="group">';
-    html += '<button type="button" class="row" data-action="export"><div class="row-main"><p class="row-title">' + esc(t("settings.export")) + "</p></div>" + chevron() + "</button>";
-    html += '<button type="button" class="row" data-action="import"><div class="row-main"><p class="row-title">' + esc(t("settings.import")) + "</p></div>" + chevron() + "</button>";
     html += '<button type="button" class="row" data-action="clear"><div class="row-main"><p class="row-title" style="color:var(--danger)">' + esc(t("settings.clear")) + "</p></div></button>";
     html += "</div>";
     html += '<div class="section-title">' + esc(t("settings.about")) + "</div>";
@@ -1499,7 +1423,7 @@
     var payload = {
       app: APP_ID,
       exportedAt: nowIso(),
-      data: { version: 1, visits: state.visits, spends: state.spends, customLounges: state.customLounges, settings: state.settings }
+      data: state
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
@@ -1509,6 +1433,7 @@
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    if(confirm("Did the backup finish downloading?")){state.settings.backup=nowIso();save();render()}
     toast(t("settings.exported"));
   }
   function importJsonFile(file) {
@@ -1517,11 +1442,11 @@
     reader.onload = function () {
       try {
         var payload = JSON.parse(String(reader.result || ""));
-        var data = payload && payload.data ? payload.data : payload;
-        if (payload && payload.app && payload.app !== APP_ID) throw new Error("bad app");
-        if (!data || typeof data !== "object") throw new Error("bad");
-        if (!confirm(t("settings.importConfirm"))) return;
-        state = migrate(data);
+        const data=migrate(payload)
+        const counts=d=>[d.visits.length,d.customLounges.length,d.spends.length,d.cycles.length].join(" / ")
+        if(!confirm("Replace all data and settings? Visits / custom lounges / costs / memberships"+ "\nCurrent "+counts(state)+"\nIncoming "+counts(data)))return
+        localStorage.setItem(liveKey+"-previous",snapshot)
+        state=data;membership=selectedCycle="";forecast=0;insightYear=yearOf(todayYmd())
         save();
         render();
         toast(t("settings.imported"));
@@ -1535,7 +1460,7 @@
     if (!confirm(t("settings.clearConfirm"))) return;
     var langKeep = state.settings.lang;
     var curKeep = state.settings.currency;
-    state = defaultState();
+    state = migrate(defaultState());
     state.settings.lang = langKeep;
     state.settings.currency = curKeep;
     save();
@@ -1559,21 +1484,39 @@
       '</div><div class="sheet-body">' + (opts.body || "") + "</div>";
     root.appendChild(backdrop);
     root.appendChild(sheet);
-    sheetStack.push({ backdrop: backdrop, sheet: sheet });
+    const parent=sheetStack.at(-1)?.sheet||document.getElementById("app")
+    sheetStack.push({ backdrop, sheet,parent,trigger:document.activeElement });
+    parent.inert=true
+    sheet.setAttribute("aria-label",opts.title)
+    sheet.querySelector("button").focus()
+    sheet.onkeydown=e=>{
+      if(e.key==="Escape")closeSheet()
+      if(e.key!=="Tab")return
+      const items=[...sheet.querySelectorAll("button,input,select,textarea,a,summary")].filter(el=>el.offsetWidth&&!el.disabled)
+      if(e.shiftKey&&e.target===items[0]){e.preventDefault();items.at(-1).focus()}
+      else if(!e.shiftKey&&e.target===items.at(-1)){e.preventDefault();items[0].focus()}
+    }
     backdrop.addEventListener("click", closeSheet);
     sheet.querySelector("[data-sheet-close]").addEventListener("click", closeSheet);
     var saveBtn = sheet.querySelector("[data-sheet-save]");
     if (saveBtn) saveBtn.addEventListener("click", function () {
+      if(!sheet.isConnected)return
+      const invalid=sheet.querySelector("input:invalid")
+      if(invalid){const details=invalid.closest("details");if(details)details.open=true;invalid.reportValidity();return}
       if (!opts.onSave || opts.onSave(sheet) !== false) closeSheet();
       if (opts.onSave) render();
     });
     if (opts.onMount) opts.onMount(sheet);
+    sheet.querySelectorAll(".field").forEach(el=>{
+      const label=el.querySelector(".field-label")?.textContent;
+      if(label)el.querySelectorAll("input:not([aria-label]),select").forEach(control=>control.setAttribute("aria-label",label))
+    })
   }
   function closeSheet() {
     var handle = sheetStack.pop();
     if (!handle) return;
     handle.backdrop.remove();
-    handle.sheet.remove();
+    handle.sheet.remove();handle.parent.inert=false;handle.trigger?.focus()
   }
   var DELETE_WIDTH = 88;
   function closeAllSwipes() {
@@ -1762,6 +1705,8 @@
     var root = document.getElementById("toast-root");
     var el = document.createElement("div");
     el.className = "toast";
+    root.querySelectorAll(".notice").forEach(node=>node.remove());
+    el.classList.add("notice");
     el.textContent = msg;
     root.appendChild(el);
     setTimeout(function () { el.remove(); }, 2600);
@@ -1860,8 +1805,646 @@
       if (cl) openCustomLoungeSheet(null, cl);
     }
   }
+    // V2 screens and shared controls
+  const by = (id) => document.getElementById(id),
+    value = (id) => by(id).value.trim(),
+    number = (id) => (value(id) === "" ? null : Number(value(id)));
+  let selectedCycle = "",
+    forecast = 0,
+    airport = "",
+    filter = "All",
+    insightYear = yearOf(todayYmd()),
+    membership = "";
+  const current = () =>
+    state.cycles.find((c) => c.id === selectedCycle) ||
+    state.cycles.find((c) => Tracker.covers(c, { date: todayYmd() })) ||
+    state.cycles.at(-1);
+  const cycleLabel = (id) => {
+    const c = state.cycles.find((c) => c.id === id);
+    return c ? c.program + " · " + c.tier + " · " + c.start : "";
+  };
+  const select = (id, title, items, chosen) =>
+    `<label class="control">${esc(title)}<select id="${id}">${items
+      .map((item) => {
+        const [key, label] = Array.isArray(item) ? item : [item, item];
+        return `<option value="${esc(key)}" ${key === chosen ? "selected" : ""}>${esc(label)}</option>`;
+      })
+      .join("")}</select></label>`;
+  const cycleSelect = (id, chosen, blank) =>
+    select(
+      id,
+      "Membership",
+      [
+        ...(blank ? [["", blank]] : []),
+        ...state.cycles.map((c) => [c.id, cycleLabel(c.id)]),
+      ],
+      chosen,
+    );
+  const input = (id, title, v, type = "text") =>
+    `<label class="control">${title}<input id="${id}" type="${type}" value="${esc(v)}" ${type === "number" ? 'min="0" step="any" inputmode="decimal"' : ""}></label>`;
+  const action = (id, title, arg = "", cls = "soft") =>
+    `<button class="${cls}" data-do="${id}" data-arg="${esc(arg)}">${esc(title)}</button>`;
+  const line = (a, b) =>
+    `<div class="pair"><span>${esc(a)}</span><strong>${esc(b ?? "—")}</strong></div>`;
+  const panel = (body) => '<section class="panel">' + body + "</section>";
+  const heading = (title) => "<h1>" + esc(title) + "</h1>";
+  const network = () =>
+    state.settings.network === "Personal" ? state.customLounges :
+    state.settings.network?.startsWith("Personal · ") ? state.customLounges.filter(l=>"Personal · "+l.collection===state.settings.network):presets();
+  function recent() {
+    return [
+      ...new Set([
+        ...visitsSorted()
+          .map((v) => v.loungeId)
+          .slice(0, 3),
+        ...state.favorites,
+      ]),
+    ]
+      .map(getLounge)
+      .filter(Boolean);
+  }
+  function metrics(rows, newCount) {
+    const ids = new Set(rows.map((v) => v.loungeId)),
+      airports = new Set(
+        [...ids]
+          .map((id) => getLounge(id)?.airport)
+          .filter((a) => a && a !== "XXX"),
+      );
+    return `<div class="numbers">${[[rows.length, "Visits"], [ids.size, "Lounges"], [airports.size, "Airports"], ...(newCount == null ? [] : [[newCount, "New"]])].map(([n, l]) => `<div><b>${n}</b>${l}</div>`).join("")}</div>`;
+  }
+  function journey(all) {
+    const year = yearOf(todayYmd()),
+      p = Tracker.collection(all, network());
+    return `<header><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L24 4L15 25L12 16Z M12 16L24 4"/></svg>${esc(t("app.name"))}</header>
+  <section class="jade"><strong>${year} · Your journey</strong>${metrics(all.filter((v) => yearOf(v.date) === year))}
+  <progress max="${p.total || 1}" value="${p.count}"></progress>${esc(state.settings.network || "Cathay")} · ${p.count} of ${p.total} active lounges collected</section>
+  ${action("log", "＋  Log a Lounge Visit", "", "primary")}
+  <div class="segments">${["Timeline", "Calendar"].map((x) => action("view", x, x, (state.settings.view || "Timeline") === x ? "chosen" : "")).join("")}</div>
+  ${state.settings.reminder === "On" && (!state.settings.backup || Date.now() - Date.parse(state.settings.backup) > 30 * 86400000) ? "<small>Consider exporting a backup in Settings.</small>" : ""}`;
+  }
+  const ratings = ["overall", "food", "ambience", "shower"];
+  function visitOptions(v) {
+    const s = state.settings;
+    return (
+      (s.advanced
+        ? select(
+            "method",
+            "Access method",
+            Tracker.methods,
+            v.id ? v.method : s.method,
+          ) +
+          cycleSelect("primary", v.id ? v.cycle : s.primary, "Unknown / other") +
+          input("guests", "Guests", v.guests, "number") +
+          `<label class="control"><input type="checkbox" id="confirmed" ${v.confirmed ? "checked" : ""}> Membership provided guest access</label>`
+        : "") +
+      select("cabin", "Cabin", ["", ...CABINS], v.cabin) +
+      ratings
+        .map((k) =>
+          select(
+            k,
+            k[0].toUpperCase() + k.slice(1) + " · /5",
+            ["", "1", "2", "3", "4", "5"],
+            String(v[k]),
+          ),
+        )
+        .join("")
+    );
+  }
+  function visitValues() {
+    const result = Object.fromEntries(ratings.map((k) => [k, number(k)]));
+    if (state.settings.advanced)
+      Object.assign(result, {
+        cycle: value("primary"),
+        method: value("method"),
+        guests: number("guests"),
+        confirmed: by("confirmed").checked,
+      });
+    return result;
+  }
+  const networks = () =>
+    select(
+      "network",
+      "Collection",
+      ["Cathay", "Personal",...new Set(state.customLounges.filter(l=>l.collection).map(l=>"Personal · "+l.collection))],
+      state.settings.network,
+    );
+  function passport() {
+    const list = network(),
+      p = Tracker.collection(state.visits, list),
+      seen = new Set(state.visits.map((v) => v.loungeId));
+    const airports = [...new Set(list.map((l) => l.airport))].sort();
+    if (!airports.includes(airport)) airport = "";
+    const shown = list.filter(
+      (l) =>
+        (!airport || l.airport === airport) &&
+        (filter === "All" || seen.has(l.id) === (filter === "Visited")),
+    );
+    by("view-passport").innerHTML =
+      '<div class="view-inner">' +
+      heading("Lounge Passport") +
+      `<section class="jade">Active network completion<h2>${p.total ? Math.round((100 * p.count) / p.total) + "%" : "—"} · ${p.count} / ${p.total}</h2>Lifetime collection · ${p.lifetime} unique lounges</section>
+  <p class="hint">Only known open lounges in this collection count toward completion. Closed, unavailable and future lounges are excluded. Lifetime includes all recorded IDs.</p>` +
+      networks() +
+      select("airport", "Airport", [["", "All airports"], ...airports], airport) +
+      `<div class="segments">${["All", "Visited", "To Explore"].map((x) => action("filter", x, x, filter === x ? "chosen" : "")).join("")}</div><div class="stamps">` +
+      (shown
+        .map(
+          (l) =>
+            `<button data-do="detail" data-arg="${esc(l.id)}"><b class="${seen.has(l.id) ? "ink" : ""}">${esc(l.airport)} ${seen.has(l.id) ? "✓" : ""}</b><span>${esc(loungeName(l))}<small>${esc(l.status)} ${state.favorites.includes(l.id) ? "★" : ""}</small></span></button>`,
+        )
+        .join("") || "<p>No matching lounges</p>") +
+      "</div>" +
+      action("custom", "Add personal lounge") +
+      "</div>";
+  }
+  function detail(id) {
+    const l = getLounge(id),
+      rows = visitsSorted().filter((v) => v.loungeId === id);
+    openSheet({
+      title: l.airport,
+      hideSave: true,
+      body:
+        heading(loungeName(l)) +
+        line("Operator", l.custom ? l.operator||"Unknown" : "Cathay Pacific") +
+        line("Category", l.class) +
+        line("Status", l.status) +
+        line("First visit", rows.at(-1)?.date) +
+        line("Latest visit", rows[0]?.date) +
+        line("Lifetime visits", rows.length) +
+        ratings
+          .map((k) => {
+            const a = rows.map((v) => v[k]).filter(Boolean);
+            return line(
+              k,
+              a.length
+                ? (a.reduce((x, y) => x + y) / a.length).toFixed(1) + " / 5"
+                : null,
+            );
+          })
+          .join("") +
+        action(
+          "favorite",
+          state.favorites.includes(id) ? "Remove favourite" : "Mark favourite",
+          id,
+        ) +
+        "<p>" +
+        esc(
+          [terminalName(l), locationName(l), l.statusNote]
+            .filter(Boolean)
+            .join(" · "),
+        ) +
+        "</p>" +
+        (l.custom
+          ? "Personal entry"
+          : '<a href="./lounges-sources.md" target="_blank">Cathay sources · 1 Dec 2026</a>'),
+    });
+  }
+  function editCycle(c = {}) {
+    openSheet({
+      title: "Membership",
+      body:
+        input("program", "Programme", c.program) +
+        input("tier", "Tier or name", c.tier) +
+        input("from", "Qualification start · optional", c.from, "date") +
+        input("to", "Qualification end · optional", c.to, "date") +
+        input("start", "Valid from", c.start, "date") +
+        input("end", "Expiry", c.end, "date") +
+        select(
+          "unit",
+          "Reporting currency",
+          CURRENCIES,
+          c.currency || state.settings.currency,
+        ) +
+        input("target", "Target per visit", c.target, "number") +
+        (state.settings.advanced
+          ? input("increment", "Incremental status cost", c.increment, "number")
+          : ""),
+      onSave() {
+        const rec = {
+          ...c,
+          id: c.id || uid(),
+          ...Object.fromEntries(
+            ["program", "tier", "from", "to", "start", "end"].map((k) => [
+              k,
+              value(k),
+            ]),
+          ),
+          currency: value("unit"),
+          target: number("target"),
+        };
+        if (state.settings.advanced) rec.increment = number("increment");
+        if (c.currency && c.currency !== rec.currency) {
+          toast("Keep the original currency or add a cycle");
+          return false;
+        }
+        const cycles = c.id
+          ? state.cycles.map((x) => (x.id === c.id ? rec : x))
+          : [...state.cycles, rec];
+        try {
+          migrate({ ...state, cycles });
+        } catch {
+          toast("Check programme, dates, costs and positive target");
+          return false;
+        }
+        if (
+          state.visits.some((v) => v.cycle === rec.id && !Tracker.covers(rec, v))
+        ) {
+          toast("Reassign visits outside these dates first");
+          return false;
+        }
+        if(state.visits.some(v=>!v.cycle&&Tracker.covers(rec,v)&&cycles.some(x=>x.id!==rec.id&&Tracker.covers(x,v)))&&!confirm("Overlapping visits will be excluded until assigned. Continue?"))return false;
+        state.cycles = cycles;
+        selectedCycle = rec.id;
+        forecast = 0;
+        save();
+        return true;
+      },
+    });
+  }
+  const cash = (c, n) =>
+    n == null
+      ? "—"
+      : c.currency +
+        " " +
+        n.toLocaleString(lang(), {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+  function comparison() {
+    return state.cycles
+      .map((c) => {
+        const r = Tracker.summary(state, c);
+        return line(
+          cycleLabel(c.id),
+          r.eligible.length + " visits · " + cash(c, r.average) + " avg",
+        );
+      })
+      .join("");
+  }
+  function economics() {
+    const c = current();
+    let html = heading("Status cost") + (c?"":action("new", "＋ Add membership"));
+    if (!c)
+      return (
+        html +
+        "<p>Add a membership to allocate acquisition costs across lounge visits. Select an existing transaction to assign it.</p>"
+      );
+    const days = Math.max(
+      0,
+      (Date.parse(c.end) - Date.parse(todayYmd())) / 86400000 + 1,
+    );
+    const r = Tracker.summary(state, c, days ? forecast : 0),
+      n = r.eligible.length,
+      m = (x) => cash(c, x);
+    html +=
+      cycleSelect("cycle", c.id) +
+
+      `<section class="jade">Average cost per lounge visit<h2>${m(r.average)}</h2>${c.start} – ${c.end} · ${days} days left</section>`;
+    html += panel(
+      line(
+        "Gross acquisition cost",
+        r.pending
+          ? r.pending + " pending FX · incomplete"
+          : r.cost == null
+            ? "No entries"
+            : m(r.cost),
+      ) +
+        line("Eligible visits", n) +
+        line("After next visit", m(r.next)) +
+        line("Target per visit", m(c.target)) +
+        line("Additional visits needed", r.needed) +
+        line("Total needed", r.required),
+    );
+    html+='<div class="manage">'+action("edit","Edit membership")+action("new","Add membership")+"</div>"
+    html +=
+      '<p class="hint">Acquisition cost allocation only. Excludes admission fees and wider membership benefits. ' +
+      (state.settings.advanced
+        ? "Counts visits explicitly assigned to this cycle via airline, card or lounge membership. Confirmed guests count only for beneficiary cost."
+        : "Counts visits within validity except those assigned elsewhere or awaiting overlap review.") +
+      "</p>";
+    if (state.settings.advanced)
+      html += panel(
+        [
+          ["All visits", r.all.length],
+          ["Attributed", n],
+          ["Beneficiaries", n + r.guests],
+        ]
+          .map(([label, count]) =>
+            line(
+              label + " · " + count,
+              m(count && r.cost != null ? r.cost / count : null),
+            ),
+          )
+          .join("") + line("Incremental status cost", m(c.increment)),
+      );
+    const review = state.settings.advanced
+      ? r.all.filter((v) => !v.method || v.method==="Unknown" || (!v.cycle && Tracker.membershipMethods.includes(v.method))).concat(r.review)
+      : r.review;
+    if (review.length)
+      html +=
+        "<h3>Review attribution</h3>" +
+        review
+          .map((v) =>
+            action(
+              "review",
+              v.date + " · " + loungeName(getLounge(v.loungeId)),
+              v.id,
+            ),
+          )
+          .join("");
+    if (r.cost != null) {
+      const max = Math.max(10, n + 10, r.required || 0, n + forecast),
+        height = Math.max(1, r.cost, c.target || 0),
+        x = (i) => 8 + (284 * (i - 1)) / (max - 1),
+        y = (a) => 132 - (124 * a) / height;
+      const points = Array.from({ length: 301 }, (_, j) => {
+        const i = max ** (j / 300);
+        return x(i) + "," + y(r.cost / i);
+      }).join(" ");
+      html += panel(
+        `<h3>Cost dilution</h3><svg role="img" aria-label="Average acquisition cost from 1 to ${max} visits. Values below." viewBox="0 0 300 142"><path stroke="currentColor" opacity=".3" d="M8 5V132H296"/><polyline points="${points}" stroke="currentColor" stroke-width="2" fill="none"/>${c.target ? `<path stroke="#ad813c" stroke-dasharray="5 3" d="M8 ${y(c.target)}H292"/>` : ""}${n ? `<circle fill="currentColor" cx="${x(n)}" cy="${y(r.average)}" r="5"/>` : ""}</svg>` +
+          line("● Current · " + n, m(r.average)) +
+          line("– – Target · " + (r.required ?? "—"), m(c.target)) +
+          [1, 5, 10]
+            .map((k) => line(n + k + " visits", m(r.cost / (n + k))))
+            .join(""),
+      );
+      if (days)
+        html += panel(
+          "<h3>Expiry estimate</h3>" +
+            input("forecast", "Expected additional visits", forecast, "number") +
+            line("Projected visits", r.total) +
+            line("Estimated final average", m(r.forecast)),
+        );
+    }
+    return (
+      html +
+      "<h3>Cycle comparison</h3>" +
+      panel(comparison()) +
+      action("addCost", "＋ Add acquisition cost")
+    );
+  }
+  function filteredVisits() {
+    const c = state.cycles.find((c) => c.id === membership);
+    return c
+      ? Tracker.summary(state, c)
+          .eligible.slice()
+          .sort((a, b) => b.date.localeCompare(a.date))
+      : visitsSorted();
+  }
+  function newly(st) {
+    return st.loungeRank.filter(
+      (l) =>
+        !state.visits.some(
+          (v) => v.loungeId === l.key && v.date < st.visits.at(-1).date,
+        ),
+    ).length;
+  }
+  function insights(st, years) {
+    const year = +insightYear,
+      cut = year === +yearOf(todayYmd()) ? todayYmd().slice(5) : "12-31";
+    const count = (y) =>
+      filteredVisits().filter(
+        (v) => +yearOf(v.date) === y && v.date.slice(5) <= cut,
+      ).length;
+    return (
+      heading("Insights") +
+      select(
+        "year",
+        "Year",
+        ["all", ...new Set([yearOf(todayYmd()), ...years.reverse()])],
+        insightYear,
+      ) +
+      cycleSelect("membership", membership, "All visits") +
+      '<section class="jade">' +
+      metrics(st.visits, newly(st)) +
+      (year
+        ? line(
+            "Through " + cut,
+            count(year) + " vs " + count(year - 1) + " in " + (year - 1),
+          )
+        : "") +
+      "</section>" +
+      (year
+        ? action("wrap", "Preview " + year + " Lounge Wrapped", "", "primary")
+        : "") +
+      line(
+        "Favourites",
+        state.favorites.map((id) => loungeName(getLounge(id))).join(", ") || "—",
+      ) +
+      (state.cycles.length
+        ? "<h3>Membership utilisation · full cycles</h3>" + panel(comparison())
+        : "")
+    );
+  }
+  function wrapped() {
+    const st = computeStats(insightYear),
+      top = st.loungeRank[0];
+    const earned = badgeDefs(
+      Object.fromEntries(st.loungeRank.map((l) => [l.key, true])),
+      st.total,
+      state.spends.filter((s) => yearOf(s.date) === insightYear).length,
+    ).filter((b) => b.earned);
+    openSheet({
+      title: "Lounge Wrapped",
+      hideSave: true,
+      body: '<label class="control"><input type="checkbox" checked id="personal"> Show top lounge and awards</label><label class="control"><input type="checkbox" id="finance"> Include selected cycle average</label><canvas width="1080" height="1920"></canvas><button class="primary" id="download">Download PNG</button><button class="soft" id="share">Share image</button>',
+      onMount(sheet) {
+        const canvas = sheet.querySelector("canvas"),
+          ctx = canvas.getContext("2d");
+        let file,drawVersion=0;
+        function draw() {
+          ctx.fillStyle = "#123D35";
+          ctx.fillRect(0, 0, 1080, 1920);
+          function write(str, y, size, color = "#fff") {
+            ctx.fillStyle = color;
+            ctx.font = "500 " + size + "px system-ui";
+            ctx.fillText(str, 90, y, 900);
+          }
+          write(t("app.name"), 150, 44, "#e6c898");
+          write(insightYear + " Lounge Wrapped", 330, 82);
+          write(st.total, 680, 240);
+          write("Lounge visits", 770, 56);
+          write(
+            st.uniqueCount +
+              " lounges   /   " +
+              st.airportRank.filter((a) => !["?", "XXX"].includes(a.key)).length +
+              " airports",
+            950,
+            64,
+          );
+          write(newly(st) + " newly collected", 1060, 56);
+          if (by("personal").checked && top) {
+            write("Most visited", 1240, 40, "#e6c898");
+            write(top.name, 1320, 56);
+            write(
+              earned
+                .slice(0, 3)
+                .map((b) => t("badge." + b.id))
+                .join("   ·   "),
+              1490,
+              42,
+            );
+          }
+          const c = current();
+          if (by("finance").checked && c) {
+            write(cycleLabel(c.id), 1640, 40);
+            write(
+              cash(c, Tracker.summary(state, c).average) +
+                " / visit · full cycle",
+              1740,
+              50,
+            );
+          }
+          const revision=++drawVersion;file = null;
+          by("share").hidden = true;
+          canvas.toBlob((blob) => {
+            if (!blob||revision!==drawVersion) return;
+            file = new File([blob], "wrapped.png", { type: "image/png" });
+            by("share").hidden = !navigator.canShare?.({ files: [file] });
+          });
+        }
+        sheet.onchange = draw;
+        draw();
+        by("download").onclick = () =>
+          download(canvas.toDataURL(), "wrapped-" + insightYear + ".png");
+        by("share").onclick = () =>
+          navigator
+            .share({ files: [file] })
+            .catch(() => toast("Download available"));
+      },
+    });
+  }
+  function download(url, name) {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+  }
+  function recovery() {
+    return [
+      [STORAGE_KEY, "Export original v1"],
+      [liveKey + "-previous", "Export pre-restore copy"],
+      [liveKey, "Export current raw data"],
+    ]
+      .filter(([k]) => {try{return localStorage.getItem(k)!=null}catch{return false}})
+      .map(([k, l]) => action("recover", l, k))
+      .join("");
+  }
+  function preferences() {
+    const s = state.settings;
+    return (
+      heading("Settings") +
+      select("theme", "Appearance", ["System", "Light", "Dark"], s.theme) +
+      select(
+        "mode",
+        "Tracking",
+        ["Essential", "Advanced"],
+        s.advanced ? "Advanced" : "Essential",
+      ) +
+      (s.advanced
+        ? select("defaultMethod", "Default access", Tracker.methods, s.method) +
+          cycleSelect("defaultCycle", s.primary, "No default")
+        : "") +
+      networks() +
+      action("manage", "Manage memberships") +
+      "<h3>Backup & restore</h3>" +
+      line("Last confirmed export", s.backup?.slice(0, 10)) +
+      select("reminder", "Monthly reminder", ["Off", "On"], s.reminder) +
+      recovery()
+    );
+  }
+  document.addEventListener("change", (e) => {
+    const id = e.target.id,
+      v = e.target.value;
+    const keys = {
+      theme: "theme",
+      mode: "advanced",
+      network: "network",
+      defaultMethod: "method",
+      defaultCycle: "primary",
+      reminder: "reminder",
+    };
+    if (Object.hasOwn(keys, id)) {
+      state.settings[keys[id]] = id === "mode" ? v === "Advanced" : v;
+      save();
+    } else if (id === "airport") airport = v;
+    else if (id === "year") insightYear = v;
+    else if (id === "membership") membership = v;
+    else if (id === "cycle") {
+      selectedCycle = v;
+      forecast = 0;
+    } else if (id === "forecast") {
+      if (!Number.isSafeInteger(+v) || +v < 0 || +v > 1e6) {
+        toast("Enter a whole visit count");
+        return;
+      }
+      forecast = +v;
+    } else return;
+    render();
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-do]");
+    if (!b) return;
+    const { do: key, arg } = b.dataset;
+    switch (key) {
+      case "log":
+        return openVisitSheet();
+      case "addCost":
+        return openSpendSheet();
+      case "manage":
+        return setTab("cost");
+      case "new":
+        return editCycle();
+      case "edit":
+        return editCycle(current());
+      case "view":
+        state.settings.view = arg;
+        save();
+        break;
+      case "filter":
+        filter = arg;
+        break;
+      case "custom":
+        return openCustomLoungeSheet(() => {
+          state.settings.network = "Personal";
+          save();
+        });
+      case "detail":
+        return detail(arg);
+      case "favorite":
+        state.favorites = state.favorites.includes(arg)
+          ? state.favorites.filter((x) => x !== arg)
+          : [...state.favorites, arg];
+        save();
+        closeSheet();
+        break;
+      case "review": {
+        const v = state.visits.find((v) => v.id === arg);
+        if (state.settings.advanced) return openVisitSheet(v);
+        if (confirm("Assign only to " + cycleLabel(current().id) + "?")) {
+          v.cycle = current().id;
+          save();
+        }
+        break;
+      }
+      case "wrap":
+        return wrapped();
+      case "recover":
+        return download(
+          "data:application/json;charset=utf-8," +
+            encodeURIComponent(localStorage.getItem(arg)),
+          arg + ".json",
+        );
+    }
+    render();
+  });
   function init() {
-    load();
+    try{load()}catch(error){
+      document.body.innerHTML="<h1>Unable to load data</h1><p>Original records retained. Export them and check storage before retrying.</p>"+recovery()
+      return
+    }
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render)
     document.getElementById("app").addEventListener("click", onClick);
     window.addEventListener("scroll", function () {
       if (swipeOpen) closeAllSwipes();
@@ -1877,14 +2460,6 @@
       navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(function (reg) {
         if (reg && reg.update) reg.update();
       }).catch(function () {});
-      if (!window.__cxSwReloadBound) {
-        window.__cxSwReloadBound = true;
-        navigator.serviceWorker.addEventListener("controllerchange", function () {
-          if (window.__cxSwReloading) return;
-          window.__cxSwReloading = true;
-          location.reload();
-        });
-      }
     }
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
