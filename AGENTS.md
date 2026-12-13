@@ -1,0 +1,4 @@
+# Development rules
+Read PRODUCT_SPEC.md and maintain CHANGELOG.md. Work on feature/v2-redesign or a dedicated branch. Never push main, auto-merge, publish previews, release or deploy without Kevin's explicit approval. Keep GitHub as the project record.
+Keep static HTML/CSS/JS and relative GitHub Pages paths. No trackers, backend, accounts, payments or unnecessary dependencies. Use synthetic fixtures only. Never commit personal, staff, travel, membership or financial data.
+Preserve storage, source references, IDs, historical attribution and legacy target semantics. Validate backups before writes. Bump the scoped shell cache when assets change. Run node --test and browser checks, distinguish simulations from physical tests and document gaps in the PR. ChatGPT performs independent QA and Kevin owns device UAT and release approval.

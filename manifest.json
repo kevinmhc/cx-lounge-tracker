@@ -1,7 +1,7 @@
 {
-  "name": "CX Lounge Tracker",
-  "short_name": "CX Lounges",
-  "description": "Log Cathay Pacific lounge visits and status-run spend. Data stays on this device.",
+  "name": "Loungely",
+  "short_name": "Loungely",
+  "description": "Make yourself at home. Track lounge visits and explore your collection. Data stays on this device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

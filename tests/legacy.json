@@ -1,0 +1,40 @@
+{
+  "app": "cx-lounge-tracker",
+  "data": {
+    "version": 1,
+    "settings": {
+      "targetTier": "Gold",
+      "targetSpend": 321,
+      "currency": "HKD",
+      "lang": "en",
+      "targetYear": 2025
+    },
+    "customLounges": [
+      {
+        "id": "personal",
+        "airport": "AAA",
+        "name": "Synthetic",
+        "custom": true,
+        "status": "open",
+        "class": "Business"
+      }
+    ],
+    "visits": [
+      {
+        "id": "v1",
+        "date": "2025-03-01",
+        "loungeId": "personal",
+        "notes": "Synthetic"
+      }
+    ],
+    "spends": [
+      {
+        "id": "s1",
+        "date": "2024-12-01",
+        "description": "Synthetic",
+        "currency": "HKD",
+        "amount": 12000
+      }
+    ]
+  }
+}

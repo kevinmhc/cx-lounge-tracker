@@ -44,11 +44,11 @@ Airport confirmation of hours / The Wing, Business closure: [Hong Kong Internati
 | Cathay Pacific Lounge | YVR, Vancouver | International Terminal, near Gate 71 | Business | Open. Official hours vary by weekday (split morning / evening windows). | [EN](https://www.cathaypacific.com/cx/en_HK/destinations/lounges/vancouver-yvr/cathay-pacific-lounge.html) |
 | Cathay Pacific Lounge | SFO, San Francisco | International Terminal A, South departure hall, Level 4 (near Gate A1) | First & Business | Open. Official hours: 07:25–10:55 and 18:55–22:25. Cathay’s first branded US lounge; not on the Business lounge-pass airport table, but it has a dedicated official CX lounge page. Airport page: [flysfo.com](https://www.flysfo.com/content/cathay-pacific). | [EN](https://www.cathaypacific.com/cx/en_HK/destinations/lounges/san-francisco-sfo/cathay-pacific-lounge.html) |
 | Cathay Pacific Lounge | CDG, Paris | Terminal 2AC, Level 2 | Business | Open. Official hours: 07:00–12:00 daily. Also not on the lounge-pass table, but has a dedicated official CX lounge page and a reminder that the lounge is open. | [EN](https://www.cathaypacific.com/cx/en_HK/destinations/lounges/paris-cdg/cathay-pacific-lounge.html) |
-| Cathay Pacific Lounge | JFK, New York | Terminal 6 | First & Business (dedicated First / Diamond zone planned) | **Opening soon — uncertain exact public opening as of 1 Dec 2026.** Official CX lounge hub still says “opening soon” and has **no** dedicated JFK Cathay lounge page yet. Current official JFK pages still list partner lounges in Terminal 8 (Soho, Greenwich, Admirals Club). See JFK section below. | Official hub: [Our lounges](https://www.cathaypacific.com/cx/en_HK/destinations/lounges.html). 2024 announcement: [Cathay Pacific to make Terminal 6 its new home at JFK](https://news.cathaypacific.com/cathay-pacific-to-make-terminal-6-its-new-home-at-jfk-88d6a2). Apr 2026 Wing First news also restated a first New York lounge “later this year” after the T6 move. |
+| Cathay Pacific Lounge | JFK, New York | Terminal 6 | Business | **Open in the tracker** by owner request. See dated source notes below. | Official hub: [Our lounges](https://www.cathaypacific.com/cx/en_HK/destinations/lounges.html). 2024 announcement: [Cathay Pacific to make Terminal 6 its new home at JFK](https://news.cathaypacific.com/cathay-pacific-to-make-terminal-6-its-new-home-at-jfk-88d6a2). Apr 2026 Wing First news also restated a first New York lounge “later this year” after the T6 move. |
 
 **Preset total in the app: 20** (6 Hong Kong + 14 outport entries, counting LHR First and Business separately).
 
-## JFK Terminal 6 — status note (uncertain)
+## JFK Terminal 6 — historical sources as of 1 Dec 2026
 
 What is firm from Cathay official sources:
 
@@ -62,7 +62,7 @@ What press reported in late November 2026 (not yet on the official lounge direct
 - Features reported: ~10,000 sq ft / ~930 m², ~200 seats, Ilse Crawford residential design, Noodle Bar, showers, a separate First / Diamond zone, and planned direct lounge-to-gate boarding for eligible premium guests.
 - Examples: [Executive Traveller, 23 Nov 2026](https://www.executivetraveller.com/news/cathay-pacific-jfk-terminal-t6-new-york-lounge-opening), [Simple Flying, 24 Nov 2026](https://simpleflying.com/cathay-pacific-new-york-jfk-lounge-t6-switch/), [Routes, 25 Nov 2026](https://routes-news.com/cathay-pacific-prepares-new-jfk-lounge-ahead-of-15-december-terminal-move).
 
-**App treatment:** preset as “Cathay Pacific Lounge”, JFK Terminal 6, class First & Business, status `opening-soon`, with a note that official CX pages had not confirmed the 15 Dec date as of 1 Dec 2026.
+**Tracker update, 13 Dec 2026.** The owner requested the Business category and Open status for JFK Terminal 6. This includes `jfk-t6` in active completion (18 of 20 presets are active). The sources above do not independently confirm the actual opening date.
 
 ## Explicitly excluded (not Cathay-operated)
 

@@ -1,0 +1,154 @@
+# 2.0 · Unreleased
+Baseline fb6a82d uses cx-lounge-tracker-v1 with version, visits, spends, customLounges and settings, raw or wrapped as app/exportedAt/data. Check calendar navigation, grouped history, flight input, search and custom creation, swipe deletion and undo, cost CRUD and separate currency totals, annual spend target, year rankings, monthly bars, badges, tier, English and Traditional Chinese, backup, restore and reset. The standalone relative-scope PWA uses network-first shell v11 and four local icons.
+
+### Changes
+- Added Visits timeline, repeat logging, Passport, named personal collections, optional ratings and favourites. Preset coverage is limited to the 17 entries marked open in the existing source snapshot.
+- Added membership cycles, review for overlapping periods, optional attributed tracking, confirmed guests, acquisition cost allocation, confirmed FX equivalents, targets, curve and expiry estimates.
+- Added filtered Insights, local PNG recap, appearance and backup controls.
+- Validated v2 storage is separate from v1. Restore previews full replacement and saves a local pre-restore copy. Backup date is user confirmed because browsers cannot verify the final filesystem save.
+- Shell v20 waits for open pages to close. It only expires tracker caches.
+
+### Verification
+Run `node tests/model.test.js` and `python tests/browser.py` from repository root. Browser tests require Python Playwright and /usr/bin/chromium. They serve temporary files on loopback and simulate an update. Screenshots in tests/previews use synthetic data.
+
+### Rollback after an approved deployment
+1. Stop rollout and export current v2 data, the original v1 copy and any pre-restore snapshot. Preserve local storage and the existing origin.
+2. Prepare a reviewed revert to fb6a82d application assets. Keep the scoped worker logic with a fresh higher cache revision and v1 asset list (omit model.js). Test offline startup and the preserved v1 key before Kevin approves publication. Close all app windows for worker activation.
+3. V1 sees only pre-upgrade records. Preserve v2-only changes in exported backups and the v2 key. Avoid parallel edits until a validated forward fix reconciles both versions by ID with explicit review of conflicts. Never restore v2 directly into v1.
+
+### Draft review · 13 December 2026
+- Added Traditional Chinese copy for the five tabs, visit and membership sheets, custom collection controls, cost explanations, backup prompts and Wrapped. Stable option values and custom names remain independent of the display language.
+- Improved contrast, settings labels, keyboard focus, calendar semantics and tap areas. Shell v21 relies on registration for its update check, avoiding a second unhandled offline request.
+- Foreign transactions show the missing currency or confirmed equivalent alongside their original amount. The conversion field appears only when needed. Wrapped follows the selected visit filter and omits the spending badge and full-cycle cost by default. The optional cost requires a cycle with eligible visits in the selected year.
+- Executed seven model tests with `node tests/model.test.js`. Ran `python tests/browser.py` in Chromium and `BROWSER=webkit python tests/browser.py` in Linux Playwright WebKit. Both passed the five-tab overflow checks at 320, 375, 390, 430, 768 and 1280 CSS pixels in English and Traditional Chinese. Both passed the scripted visit, membership, FX, privacy, PNG, backup, migration and simulated update checks. For offline reload and editing, the test server closed connections without serving assets. Chromium also emulated offline mode. Playwright WebKit's offline switch produced an internal navigation error, so WebKit used the server outage alone.
+- Optional Chromium checks use `AXE_PATH=/path/to/axe.min.js python tests/browser.py`. With axe-core 4.14.1 the English five tabs, calendar, visit sheet and picker had no detected violations of the selected WCAG 2.0/2.1 A/AA rules in light and dark themes. The app does not ship axe-core.
+- Outstanding review includes physical iPhone Home Screen and keyboard behaviour, VoiceOver, native image sharing, visual and language review and independent QA. Automated coverage does not establish full WCAG conformance. No production approval.
+
+### Independent QA remediation · 2026-12-13 · draft PR #1
+
+- **QA-001** Recovery exports read each available storage key directly, even if parsing, schema validation or the first migration write fails. Failed saves restore the in-memory snapshot, and a failed restore write attempts to reinstate the previous recovery slot. If storage reads are denied entirely, the retry screen cannot export inaccessible bytes.
+- **QA-002** Import defaults to a merge preview. Compare IDs separately for visits, lounges, transactions and cycles. Identical records are skipped. Each conflict shows changed fields and requires a whole-record choice. Merge keeps device settings and combines favourites. Replacement remains a separate confirmed choice. Both paths validate the resulting links and preserve the prior live snapshot. A no-op merge keeps the existing restore point. Duplicate IDs within one malformed file are still rejected.
+- **QA-003** Cost → Remove membership requires explicit choices for linked visits, costs and the default membership. Reassign each group or leave it unassigned. Visit destinations must cover all linked dates. Confirmation shows changes to eligible counts. Removing a cycle removes its target and incremental amount, while transaction amounts, currencies and visit history remain. Essential mode continues to count unassigned visits under its validity rules.
+- **QA-004** The Cost tab guides existing users through creating a membership and selecting unassigned transactions. Inclusive transaction-date filters support costs before the validity period. Changing dates clears selection. Confirmation shows the destination, count and separate totals per original currency. No costs are assigned automatically.
+- **QA-005** Future visits remain editable in Visits and available in backups. Review notices explain exclusion until their local date. Actuals exclude them from membership calculations, guest counts, achievements, collection and recap statistics. Shell cache revision 22 includes the updated model and interface.
+
+#### QA-006 · executed test evidence
+
+| Run | Result |
+| --- | --- |
+| `node --test`, `node tests/model.test.js`, `node tests/remediation.test.js` | Both files passed, 7 baseline and 7 remediation cases |
+| `python tests/browser.py` and `BROWSER=webkit python tests/browser.py` | Passed in Chromium and Linux Playwright WebKit, including English and Traditional Chinese layouts, offline edits, backup replacement, migration and simulated v22 to v23 worker rollover |
+| `python tests/remediation.py` and `BROWSER=webkit python tests/remediation.py` | Passed in both engines, including byte comparisons for raw recovery downloads, refused reads, simulated quota exceptions, unresolved and cancelled operations, mixed conflict choices, idempotence, reassignment, filtered batch assignment, future review and date correction |
+| Chromium runs with `AXE_PATH=/path/to/axe.min.js` | axe-core 4.14.1 found no violations in the selected A/AA checks on the 16 baseline combinations and three new English sheets. The new sheets also passed 320px overflow checks in both engines. |
+
+Synthetic 375px Chromium previews show [merge](tests/previews/qa-merge.png), [batch assignment](tests/previews/qa-batch.png) and [membership removal](tests/previews/qa-remove.png).
+
+The first future-visit browser assertion incorrectly expected the entire HKD 12,150 acquisition cost as the average. Both engines failed that assertion. The fixture contains two valid same-day visits with distinct IDs. The corrected test asserts two eligible visits and HKD 6,075, then checks Advanced mode before and after correcting the future date. Both reruns passed. Screenshot review also caught hidden native checkboxes, now restored and tested.
+
+Storage exceptions were injected into isolated test profiles. Real disk exhaustion, simultaneous multi-tab writes, device eviction, physical iPhone Safari and Home Screen behaviour, native sharing and VoiceOver remain unverified. WebKit offline tests used server outage, as described above. Independent QA recheck and Kevin's UAT and approval are outstanding.
+
+### Passport, Lounge Cost and star ratings · shell v23
+
+- [Passport](tests/previews/passport.png) uses monochrome destination stamps. Labels use the full selected collection so filtering preserves the distinction between lounges at the same airport.
+- [Lounge Cost](tests/previews/cost.png) leads with acquisition cost, eligible visits and average cost per visit. Cost analysis expands to show the curve, forecast, comparison and applicable Advanced metrics.
+- [Visit ratings](tests/previews/ratings.png) use five tappable stars and Clear for each category. Existing scores stay numeric and cleared values remain unrated. No changes to the data model or calculation rules.
+
+Both Node suites passed (14 cases). Chromium and WebKit passed tests/browser.py and tests/remediation.py using synthetic records. Checks included stamp labels before and after filtering, collapsed analysis and forecast edits, rating persistence after reload, keyboard selection, clearing a score, Passport averages, 44px targets at 320px and the simulated v23 to v24 cache update. Chromium also passed the selected axe checks. Physical iPhone Safari, Home Screen and VoiceOver remain pending.
+
+### Insights travel profile and Settings gear · shell v24
+
+- Added a local five-visit profile with ordered rules, equivalent-period comparisons, airport and lounge category distributions, exploration and frequency, a skyline feature for the leading lounge, reconstructed cycle averages, badge progress and a Lounge Wrapped card.
+- Filtered favourites, badges, rankings, activity and cost trend by selected visits. Unknown airports do not earn outport or network badges. Mixed lounges stay separate from First and Business. Kept the existing eligibility and acquisition cost calculations, stored schema, Passport artwork and Lounge Cost interface.
+- Standardised Insights and 洞察 labels. Replaced the navigation sun with an outline gear.
+
+#### Mobile visual review
+
+Synthetic 390 × 844 WebKit captures at three scroll positions. These are simulated viewports.
+
+| Language and appearance | Profile | Habits and top lounge | Cost, milestone and recap |
+|---|---|---|---|
+| English light | [Profile](tests/previews/stats.png) | [Habits](tests/previews/stats-habits.png) | [Recap](tests/previews/stats-cost.png) |
+| English dark | [Profile](tests/previews/dark-stats.png) | [Habits](tests/previews/dark-stats-habits.png) | [Recap](tests/previews/dark-stats-cost.png) |
+| Traditional Chinese light | [Profile](tests/previews/zh-stats.png) | [Habits](tests/previews/zh-stats-habits.png) | [Recap](tests/previews/zh-stats-cost.png) |
+| Traditional Chinese dark | [Profile](tests/previews/zh-dark-stats.png) | [Habits](tests/previews/zh-dark-stats-habits.png) | [Recap](tests/previews/zh-dark-stats-cost.png) |
+
+#### Test evidence
+
+- Both Node suites passed, 14 cases in total. Chromium and simulated WebKit passed `python tests/insights.py`, `python tests/browser.py` and `python tests/remediation.py`. Use `BROWSER=webkit` for WebKit.
+- The new suite fixes the date to 15 June 2026 and checks the profile minimum and order, filtered comparisons, unknown and mixed lounges, future exclusion, overlapping cycles in Advanced mode, cumulative cycle endpoints and the link into Lounge Cost. It compares stored JSON before and after filter changes.
+- With all Insights disclosures expanded, neither engine showed horizontal page overflow at 320, 375, 390, 430, 768 or 1280px in either language or theme. Chromium with `AXE_PATH` passed selected axe A/AA checks including the expanded layouts. Offline regression and the v24 to v25 simulated worker update passed.
+- Physical iPhone Safari, Home Screen, VoiceOver and final visual acceptance remain open. For a UI rollback restore the shell from 860900b with a fresh worker cache version. Keep both storage keys and backups.
+
+### iPhone UAT follow-up · shell v25
+
+- Set both donut dimensions from one diameter and inset the centre cutout independently. Shortened the featured lounge and ranking labels to show airport codes with distinguishing names and classes where needed.
+- Both Node suites passed. Chromium and WebKit passed tests/insights.py and tests/browser.py. Checked outer and inner circle dimensions across six viewport widths in both themes and languages. Verified HKG, LHR, single-lounge and personal labels. Physical iPhone recheck pending.
+- WebKit screenshots show the [donuts](tests/previews/dark-stats-habits.png) and expanded ranking in [English](tests/previews/dark-stats-ranking.png) and [Traditional Chinese](tests/previews/zh-dark-stats-ranking.png).
+
+### Final UAT polish · shell v26
+
+- Shortened the navigation tab to Cost / 成本. Kept the Lounge Cost heading and calculations.
+- Replaced the Flying DNA paragraph with ordered rules and highlighted the active match. The profile thresholds and tie-break order are unchanged.
+- Redesigned the local 1080 × 1920 Wrapped canvas as a travel poster with a flight path, layered landscape and destination artwork. Hiding the lounge also removes its skyline and awards. Financial details remain opt-in. The image shows up to two earned badges.
+- WebKit samples with synthetic data show the [guide](tests/previews/guide.png), [poster](tests/previews/wrapped.png), [中文分類方式](tests/previews/zh-guide.png) and [中文年度回顧](tests/previews/zh-wrapped.png).
+- 14 Node cases passed. Chromium and WebKit passed tests/insights.py and tests/browser.py including navigation, active profile rules, six widths, both themes and languages, PNG download, finance toggle image restoration, backup migration and service worker update. Selected Chromium axe checks passed. Inspected WebKit exports with and without personal and financial details. Physical iPhone retest and native sharing remain pending.
+
+### Traditional Chinese Wrapped typography · shell v27
+
+- Updated the [Traditional Chinese poster](tests/previews/zh-wrapped.png) to prefer local Songti TC with Traditional Chinese serif fallbacks. The year, standalone numbers and airport codes keep their existing fonts.
+- All 14 Node cases and the Chromium and WebKit browser suites passed. WebKit exported 1080 × 1920 PNGs with synthetic data in default, financial and private modes. The English default PNG matched the prior export byte for byte. The Linux sample uses a fallback font. Exact iPhone rendering remains subject to installed fonts and device testing.
+
+### Lounge Wrapped visual trial · shell v28
+
+- Updated only the annual poster preview and export. The original local artwork uses layered jade hills, a warm white field for the figures and a champagne flight path. No airline logos, downloadable fonts or external services were added.
+- The [Traditional Chinese poster](tests/previews/zh-wrapped.png) prefers PingFang TC and the [English poster](tests/previews/wrapped.png) prefers Helvetica Neue. Synthetic WebKit samples use available system fallbacks. Exact type rendering on a physical iPhone still needs review.
+- Both Node suites passed (14 cases). Chromium and WebKit passed tests/browser.py including font selection, privacy toggles, PNG download, offline persistence and worker update. Chromium passed the selected axe checks. Verified 1080 × 1920 WebKit downloads in both languages for default, financial and hidden personal details.
+
+### Wrapped type review · shell v29
+
+- Increased the title, main visit count and featured lounge to bold, the year and other counts to semibold and captions to medium in both languages. Kept the landscape and all privacy options. Updated both sample exports for visual review.
+- Rechecked all 14 Node cases, Chromium and WebKit browser suites and the selected Chromium axe checks. All passed. Verified dimensions of all six WebKit PNG exports at 1080 × 1920. Physical iPhone retest pending.
+
+### Visits visual refresh · shell v30
+
+- Added a jade journey banner with a flight path and the most recently visited airport’s local artwork. Unknown destinations use a landscape. The banner separates the current year’s counts from active collection progress across years.
+- Kept Quick Log directly below the banner and added icons to the view selector. Visit rows now lead with the day, weekday and airport code. Existing flight details, future warnings, editing and swipe controls remain available.
+- Synthetic mobile WebKit previews show [light](tests/previews/visits.png), [dark](tests/previews/dark-visits.png), [中文淺色](tests/previews/zh-visits.png), [中文深色](tests/previews/zh-dark-visits.png) and [Calendar](tests/previews/visits-calendar.png).
+- The initial Chromium accessibility scan flagged a mismatch between visible visit text and the button name. The visit button now uses its visible contents for its name and a separate description for the full date and lounge name.
+- All 14 Node cases passed. Chromium and simulated WebKit passed browser.py, remediation.py and insights.py, including future exclusion, Calendar consistency, offline editing and worker updates. Selected Chromium axe checks passed on rerun. A populated WebKit check verified the skyline, Quick Log position, six viewport widths and swipe reveal with pointer input. Physical iPhone and VoiceOver checks remain pending.
+
+### Passport status · shell v31
+
+- Display the English status as Open. Stored values remain `open` and Traditional Chinese remains 開放中. Both Node suites and the Chromium and WebKit browser suites passed, including both display labels.
+
+### Passport ratings · shell v32
+
+- Passport and the visit form share the labels Overall, Food, Ambience and Shower. Stored keys, scores and Chinese translations are unchanged. Both Node suites and the Chromium and WebKit browser checks passed, including new label assertions.
+
+### Visit form · shell v33
+
+- Start optional details collapsed on new and edited visits in Essential and Advanced modes. Cabin is optional and lists First, Business, Premium Economy and Economy. Previously saved non-cabin values stay separate and are retained unless cleared or replaced.
+- All 14 Node cases and both Chromium and WebKit browser runs passed. Added checks for the initial disclosure state, exact cabin choices, legacy Transit and Other preservation and replacement, and offline edits.
+
+### Flight entry and Calendar · shell v34
+
+- Show optional flight details below Date in Add and Edit. Notes and ratings stay collapsed. Calendar opens to the whole month, with day selection still available.
+- Both Node suites and Chromium and WebKit browser checks passed, including flight persistence, day filtering, re-entering Calendar and reloading with Calendar selected.
+
+### Navigation and JFK · shell v35
+
+- Give all five tabs equal width. At 390px in WebKit the icon centres are 74.8px apart.
+- Mark JFK T6 Open at Kevin’s request, bringing the active collection to 18. The earlier source does not independently confirm opening.
+- Node, Chromium and WebKit suites passed, including bilingual spacing and touch targets across six widths and JFK detail status. Physical iPhone verification remains with Kevin.
+
+### JFK category · shell v36
+
+- Classify JFK T6 as Business in Passport and Insights. Its Open status and visit IDs remain unchanged.
+- Node, Chromium and WebKit suites passed, including the new Passport category check. Physical iPhone testing remains pending.
+
+### Loungely · shell v37
+
+- Kevin passed the previous UAT build and approved **Loungely** and **Make yourself at home.** Updated English and Traditional Chinese branding, About, Wrapped, page and Home Screen titles, manifest and documentation. Cathay Pacific remains the default collection.
+- Keep the existing URL, PWA scope and start URL, icons, storage keys, backup IDs and schemas. Ignore a late PNG callback after the Wrapped preview closes.
+- Both Node suites and Chromium and WebKit browser suites passed after correcting About casing and the Wrapped callback. Run `python tests/brand_upgrade.py` with Playwright and Git history to repeat the local upgrade test. Both engines passed upgrades from production source fb6a82d and UAT 22ca7be to v37, including offline reopen, unchanged previous storage and retained synthetic visits, costs, preferences and custom lounge.
+- The first UAT simulation showed stale branding when started before the old worker controlled the page. The installed-app test now verifies control before updating. Physical Home Screen label refresh is OS-dependent and unverified. No production release.

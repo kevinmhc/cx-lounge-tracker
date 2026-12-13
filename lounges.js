@@ -284,10 +284,8 @@
       terminalZh: "6 號航廈",
       location: "New dedicated lounge (first CX lounge in New York)",
       locationZh: "全新專屬貴賓室（國泰首間紐約貴賓室）",
-      class: "First & Business",
-      status: "opening-soon",
-      statusNote: "Official Cathay pages still said “opening soon” as of 1 Dec 2026 and had no dedicated JFK lounge page yet. Press reported a 15 Dec 2026 opening with the Terminal 6 move, including a separate First / Diamond zone.",
-      statusNoteZh: "截至 2026 年 12 月 1 日，國泰官方貴賓室頁仍寫「即將投入服務」，尚未有獨立 JFK 貴賓室頁。傳媒報道預計 12 月 15 日隨遷往 T6 同步開幕，並設頭等／鑽石卡專區。"
+      class: "Business",
+      status: "open"
     }
   ];
 
