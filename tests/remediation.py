@@ -238,6 +238,8 @@ def run(browser, url):
     assert after['visits'][0]['cycle']=='dest' and after['spends'][0]['cycle']=='dest'
     print('QA-003 blocked unresolved removal, cancellation and reassignment passed')
 
+    tab('visits')
+    journey=p.locator('.journey').inner_html()
     future=dict(after['visits'][0], id='future', date='2099-12-31', cycle='dest',
                 method='Airline membership',confirmed=True,guests=5)
     after['cycles'][0]['end']='2099-12-31'
@@ -248,6 +250,7 @@ def run(browser, url):
     save()
     tab('visits')
     assert data()['visits'][-1]==future
+    assert p.locator('.journey').inner_html()==journey
     assert 'Future · excluded' in p.inner_text('#view-visits')
     assert p.evaluate('window.__cxLoungeTracker.computeStats().total')==2
     click('.future summary')

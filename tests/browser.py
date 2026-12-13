@@ -36,6 +36,9 @@ with sync_playwright() as pw:
  def act(name):click('[data-do="'+name+'"]:visible')
  def save():click('[data-sheet-save]')
  print(p.locator("body").inner_text()[:300],errors)
+ assert p.inner_text('.journey-total b')=='0'
+ assert p.locator('.journey-sky').count()==1
+ assert p.locator('[data-do=log]').bounding_box()['height']>=44
  act('log')
  click('#pick-lounge-btn')
  click('[data-pick]')
@@ -105,7 +108,13 @@ with sync_playwright() as pw:
  assert p.locator('.sheet .pair strong').all_text_contents()[-4:]==['4.0 / 5','4.0 / 5','5.0 / 5','—']
  act('favorite')
  tab('visits')
+ assert p.inner_text('.journey-total b')=='1'
+ assert p.locator('.journey-reach b').all_inner_texts()==['1','1']
+ assert p.locator('[data-edit-visit] time').get_attribute('datetime')==visit['date']
+ assert 'HKG' in p.inner_text('[data-edit-visit]') and 'First' in p.inner_text('[data-edit-visit]')
+ summary=p.inner_text('.journey')
  click('[data-arg="Calendar"]')
+ assert p.inner_text('.journey')==summary
  assert p.locator('.cal-day').count()>=28
  click('[data-arg="Timeline"]')
  tab('settings')
@@ -247,7 +256,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"29"','"30"'))
+ worker.write_text(worker.read_text().replace('"30"','"31"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -256,7 +265,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v30')&&!keys.includes('cx-lounge-tracker-v29'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v31')&&!keys.includes('cx-lounge-tracker-v30'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

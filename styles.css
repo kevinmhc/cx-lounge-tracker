@@ -932,8 +932,6 @@ h3{font-size:17px;margin:16px 0 8px}
 .jade strong,.jade progress{color:#ead1a3}
 .jade h2{font-size:32px;margin:12px 0;letter-spacing:-1px}
 header+.jade{margin:0}
-.numbers{display:flex;justify-content:space-between;gap:8px;margin:16px 0;font-size:13px}
-.numbers b{display:block;font-size:clamp(26px,8vw,40px);font-weight:550;letter-spacing:-1px}
 progress{width:100%;height:5px;display:block;margin:0 0 12px;border:none;border-radius:6px;overflow:hidden;background:#41655d;accent-color:#c4a36a}
 progress::-webkit-progress-bar{background:#41655d}
 progress::-webkit-progress-value{background:#c4a36a}
@@ -957,7 +955,7 @@ progress::-webkit-progress-value{background:#c4a36a}
 .cal-day{min-height:44px}
 .tabbar{background:var(--card)}
 :focus-visible{outline:3px solid #aa7933;outline-offset:-3px}
-@media(max-width:350px){.jade{padding:16px}.numbers{font-size:12px}.field{padding:8px}.field label,.field .field-label{flex-basis:80px}.row{padding-inline:10px}.cal-grid,.cal-weekdays{margin-inline:-12px}}
+@media(max-width:350px){.jade{padding:16px}.field{padding:8px}.field label,.field .field-label{flex-basis:80px}.row{padding-inline:10px}.cal-grid,.cal-weekdays{margin-inline:-12px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .trend{display:grid;grid-template-columns:64px 1fr 36px;align-items:center;font-size:13px;gap:8px;margin:8px}
 .trend progress{margin:0;height:9px;background:var(--fill)}
@@ -1181,3 +1179,39 @@ input[type="checkbox"] {
 .dna-list div { margin-top: 2px; color: #daebe5; }
 .dna details [aria-current] { padding: 10px 12px; background: #25544a; border-radius: 10px; border-color: transparent; }
 .dna-list em { display: inline-block; margin-left: 8px; background: #ead1a3; color: #123d35; font: 650 12px system-ui; padding: 2px 8px; border-radius: 12px; }
+
+/* Visits */
+.visits-layout header { margin-bottom: 8px; }
+.jade.journey { padding: 0; overflow: hidden; background: #103f37; }
+.journey-scene { isolation: isolate; position: relative; padding: 18px 20px 14px; }
+.journey-sky {
+  position: absolute; right: 0; top: 0; height: 100%; width: auto; max-width: 64%; z-index: -1;
+  mask-image: linear-gradient(to right,transparent 2%,black 44%);
+  -webkit-mask-image: linear-gradient(to right,transparent 2%,black 44%);
+}
+.journey-total { font-size: 18px; margin: 4px 0 8px; }
+.journey-total b { font-size: 52px; font-weight: 600; line-height: 1.1; letter-spacing: -2px; margin-right: 4px; }
+.journey-reach { display: flex; gap: 12px; flex-wrap: wrap; font-size: 14px; }
+.journey-reach span+span { border-left: 1px solid #ffffff50; padding-left: 12px; }
+.journey-reach b { font-size: 16px; font-weight: 650; }
+.journey-collection { padding: 12px 20px 16px; font-size: 13px; background: #0b332e; color: #f6efe2; }
+.journey-collection progress { margin: 9px 0 0; height: 5px; }
+.visits-layout > .primary { margin: 4px 0; background: #e8d2a9; color: #123d35; font-size: 17px; }
+.visits-layout > .primary:active { background: #dcc08e; }
+.visits-layout .segments { margin-top: 0; }
+.visits-layout .segments button { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.visits-layout h3 { margin: 12px 0 4px; display: flex; align-items: center; gap: 14px; }
+.visits-layout h3::after { content: ""; height: 1px; flex: 1; background: var(--separator); }
+.visits-layout .row { padding: 14px 16px; gap: 14px; }
+.visits-layout time { width: 46px; flex: none; font-size: 12px; text-align: center; line-height: 1.3; color: var(--secondary); border-right: 1px solid var(--separator); padding-right: 12px; }
+.visits-layout time b { display: block; font-size: 20px; color: var(--green); font-weight: 650; }
+.visits-layout .row-title span { color: var(--green); }
+.visits-layout .row-sub { margin-top: 4px; }
+@media (max-width:360px) {
+  .journey-scene { padding: 16px 14px 12px; }
+  .journey-collection { padding-inline: 14px; font-size: 12px; }
+  .journey-sky { height: 86%; }
+  .journey-reach { font-size: 13px; gap: 8px; }
+  .journey-reach span+span { padding-left: 8px; }
+  .visits-layout .row { padding-inline: 12px; gap: 10px; }
+}

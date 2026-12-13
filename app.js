@@ -840,15 +840,26 @@
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
   }
   function visitRowHtml(v) {
-    var l = getLounge(v.loungeId);
-    var bits = [v.date>todayYmd()?copy("Future · excluded","未來日期 · 未計入"):"", formatDate(v.date), v.flightNo].filter(Boolean).join(" · ");
-    var where = l ? (l.airport + " · " + cityName(l)) : "";
-    return '<div class="swipe-row" data-swipe="visit:' + esc(v.id) + '">' +
-      '<button type="button" class="swipe-delete" data-delete-visit="' + esc(v.id) + '">' + esc(t("common.delete")) + "</button>" +
-      '<button type="button" class="row swipe-front" data-edit-visit="' + esc(v.id) + '">' +
-        '<div class="row-main"><p class="row-title">' + esc(loungeName(l)) + "</p>" +
-        '<p class="row-sub">' + esc(where + (bits ? " · " + bits : "")) + "</p></div>" +
-        (l ? classBadge(l.class) : "") + chevron() + "</button></div>";
+    const lounge = getLounge(v.loungeId);
+    const date = parseYmd(v.date);
+    const weekday = date.toLocaleDateString(isZh() ? "zh-HK" : "en-GB", {weekday:"short"});
+    const future = v.date > todayYmd() ? copy("Future · excluded","未來日期 · 未計入") : "";
+    const name = loungeName(lounge);
+    const airport = lounge?.airport;
+    const preset = lounge && lounge.custom === false;
+    const outport = preset && airport !== "HKG";
+    const title = outport ? cityName(lounge) : preset ? mostLoungeDisplay(lounge).title : name;
+    const place = outport ? copy("Cathay Lounge", "國泰貴賓室") : cityName(lounge);
+    const category = lounge?.class ? classLabel(lounge.class) : "";
+    const details = [future, place, category, v.flightNo].filter(Boolean).join(" · ");
+    const description = [formatDate(v.date),name].join(" · ");
+    return `<div class="swipe-row" data-swipe="visit:${esc(v.id)}">
+      <button type="button" class="swipe-delete" data-delete-visit="${esc(v.id)}">${esc(t("common.delete"))}</button>
+      <button type="button" class="row swipe-front" data-edit-visit="${esc(v.id)}" aria-description="${esc(description)}">
+        <time datetime="${esc(v.date)}"><b>${date.getDate()}</b>${esc(weekday)}</time>
+        <div class="row-main"><p class="row-title">${airport ? '<span>'+esc(airport)+'</span> · ' : ""}${esc(title)}</p>
+          <p class="row-sub">${esc(details)}</p></div>${chevron()}
+      </button></div>`;
   }
   function visitAirportKey(v) {
     var l = getLounge(v.loungeId);
@@ -2277,24 +2288,58 @@
       .map(getLounge)
       .filter(Boolean);
   }
-  function metrics(rows, newCount) {
-    const ids = new Set(rows.map((v) => v.loungeId)),
-      airports = new Set(
-        [...ids]
-          .map((id) => getLounge(id)?.airport)
-          .filter((a) => a && a !== "XXX"),
-      );
-    return `<div class="numbers">${[[rows.length, "Visits"], [ids.size, "Lounges"], [airports.size, "Airports"], ...(newCount == null ? [] : [[newCount, "New"]])].map(([n, l]) => `<div><b>${n}</b>${L(l)}</div>`).join("")}</div>`;
+  // Keep the decoration independent of the visit counts and Passport progress.
+  function journeySky(airport) {
+    const [shape, detail] = Object.hasOwn(skylines,airport) ? skylines[airport] : ["",""];
+    return `<svg class="journey-sky" viewBox="0 0 220 150" aria-hidden="true">
+      <circle cx="153" cy="81" r="25" fill="#e7c68b"/>
+      <g fill="none" stroke="#e7c68b">
+        <circle cx="153" cy="81" r="34" opacity=".28"/>
+        <circle cx="153" cy="81" r="44" opacity=".17"/>
+        <path d="M9 102Q41 49 166 24" stroke-dasharray="4 5" stroke-width="1.3"/>
+      </g>
+      <path fill="#efd49e" transform="translate(181 21) rotate(75)" d="M-1.8-5Q0-25 1.8-5L2-3 15 5V8L2 4V11L6 14V16L0 14 -6 16V14L-2 11V4L-15 8V5L-2-3Z"/>
+      <path fill="#578f80" d="M20 133L49 93 64 96 97 75 128 94 163 84 181 96 220 71V150H20Z"/>
+      <path fill="#337567" d="M0 127L73 86 125 115 149 95 167 106 220 85V150H0Z"/>
+      <path fill="#20594f" d="M0 113Q50 93 114 117T220 97V150H0Z"/>
+      <g transform="translate(53 65)" stroke="#103f37" stroke-linejoin="round" stroke-width="1.2">
+        <path fill="#103f37" d="${shape}"/><path fill="none" d="${detail}"/>
+      </g>
+      <path fill="#103f37" d="M0 117Q42 105 75 116T160 116L220 111V150H0Z"/>
+      <path stroke="#b2d4ba" opacity=".48" d="M53 126h50m7 0h26m21 0h60m-145 6h28m30 2h66m-103 5h52"/>
+    </svg>`;
   }
   function journey(all) {
-    const year = yearOf(todayYmd()),
-      p = Tracker.collection(all, network());
-    return `<header><svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L24 4L15 25L12 16Z M12 16L24 4"/></svg>${esc(t("app.name"))}</header>
-  <section class="jade"><strong>${year} · ${L("Your journey")}</strong>${metrics(all.filter((v) => yearOf(v.date) === year))}
-  <progress aria-label="${L("Active network completion")}" max="${p.total || 1}" value="${p.count}"></progress>${esc(collectionLabel(state.settings.network))} · ${isZh()?`已收藏 ${p.count} / ${p.total} 間開放中的貴賓室`:`${p.count} of ${p.total} active lounges collected`}</section>
-  ${action("log", "＋  Log a Lounge Visit", "", "primary")}
-  <div class="segments">${["Timeline", "Calendar"].map((x) => action("view", x, x, (state.settings.view || "Timeline") === x ? "chosen" : "")).join("")}</div>
-  ${state.settings.reminder === "On" && (!state.settings.backup || Date.now() - Date.parse(state.settings.backup) > 30 * 86400000) ? "<small>"+L("Consider exporting a backup in Settings.")+"</small>" : ""}`;
+    const year = yearOf(todayYmd());
+    const rows = all.filter(v => yearOf(v.date) === year);
+    const lounges = new Set(rows.map(v => v.loungeId));
+    const airports = new Set([...lounges].map(id => getLounge(id)?.airport).filter(knownAirport));
+    const p = Tracker.collection(all,network());
+    const collected = copy(`${p.count} of ${p.total} active lounges collected`, `已收藏 ${p.count} / ${p.total} 間開放中的貴賓室`);
+    const icons = {
+      Timeline: '<path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/>',
+      Calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>'
+    };
+    const modes = Object.entries(icons).map(([name,icon]) => {
+      const selected = (state.settings.view || "Timeline") === name;
+      return `<button data-do="view" data-arg="${name}" aria-pressed="${selected}" class="${selected?"chosen":""}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${L(name)}</button>`;
+    });
+    return `<header><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L24 4L15 25L12 16Z M12 16L24 4"/></svg>${esc(t("app.name"))}</header>
+      <section class="jade journey">
+        <div class="journey-scene">
+          ${journeySky(all.length ? getLounge(all[0].loungeId)?.airport : null)}
+          <strong>${year} · ${L("Your journey")}</strong>
+          <div class="journey-total"><b>${rows.length}</b> ${copy(rows.length===1?"visit":"visits","次到訪")}</div>
+          <div class="journey-reach"><span><b>${lounges.size}</b> ${copy(lounges.size===1?"lounge":"lounges","間貴賓室")}</span>
+            <span><b>${airports.size}</b> ${copy(airports.size===1?"airport":"airports","個機場")}</span></div>
+        </div>
+        <div class="journey-collection"><span>${esc(collectionLabel(state.settings.network))} · ${collected}</span>
+          <progress aria-label="${L("Active network completion")}" max="${p.total || 1}" value="${p.count}"></progress>
+        </div>
+      </section>
+      ${action("log", "＋  Log a Lounge Visit", "", "primary")}
+      <div class="segments">${modes.join("")}</div>
+      ${state.settings.reminder === "On" && (!state.settings.backup || Date.now() - Date.parse(state.settings.backup) > 30 * 86400000) ? "<small>"+L("Consider exporting a backup in Settings.")+"</small>" : ""}`;
   }
   const ratings = ["overall", "food", "ambience", "shower"];
   function visitOptions(v) {

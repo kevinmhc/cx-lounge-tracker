@@ -108,3 +108,11 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Increased the title, main visit count and featured lounge to bold, the year and other counts to semibold and captions to medium in both languages. Kept the landscape and all privacy options. Updated both sample exports for visual review.
 - Rechecked all 14 Node cases, Chromium and WebKit browser suites and the selected Chromium axe checks. All passed. Verified dimensions of all six WebKit PNG exports at 1080 × 1920. Physical iPhone retest pending.
+
+### Visits visual refresh · shell v30
+
+- Added a jade journey banner with a flight path and the most recently visited airport’s local artwork. Unknown destinations use a landscape. The banner separates the current year’s counts from active collection progress across years.
+- Kept Quick Log directly below the banner and added icons to the view selector. Visit rows now lead with the day, weekday and airport code. Existing flight details, future warnings, editing and swipe controls remain available.
+- Synthetic mobile WebKit previews show [light](tests/previews/visits.png), [dark](tests/previews/dark-visits.png), [中文淺色](tests/previews/zh-visits.png), [中文深色](tests/previews/zh-dark-visits.png) and [Calendar](tests/previews/visits-calendar.png).
+- The initial Chromium accessibility scan flagged a mismatch between visible visit text and the button name. The visit button now uses its visible contents for its name and a separate description for the full date and lounge name.
+- All 14 Node cases passed. Chromium and simulated WebKit passed browser.py, remediation.py and insights.py, including future exclusion, Calendar consistency, offline editing and worker updates. Selected Chromium axe checks passed on rerun. A populated WebKit check verified the skyline, Quick Log position, six viewport widths and swipe reveal with pointer input. Physical iPhone and VoiceOver checks remain pending.
