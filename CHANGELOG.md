@@ -54,3 +54,27 @@ Storage exceptions were injected into isolated test profiles. Real disk exhausti
 - [Visit ratings](tests/previews/ratings.png) use five tappable stars and Clear for each category. Existing scores stay numeric and cleared values remain unrated. No changes to the data model or calculation rules.
 
 Both Node suites passed (14 cases). Chromium and WebKit passed tests/browser.py and tests/remediation.py using synthetic records. Checks included stamp labels before and after filtering, collapsed analysis and forecast edits, rating persistence after reload, keyboard selection, clearing a score, Passport averages, 44px targets at 320px and the simulated v23 to v24 cache update. Chromium also passed the selected axe checks. Physical iPhone Safari, Home Screen and VoiceOver remain pending.
+
+### Insights travel profile and Settings gear · shell v24
+
+- Added a local five-visit profile with ordered rules, equivalent-period comparisons, airport and lounge category distributions, exploration and frequency, a skyline feature for the leading lounge, reconstructed cycle averages, badge progress and a Lounge Wrapped card.
+- Filtered favourites, badges, rankings, activity and cost trend by selected visits. Unknown airports do not earn outport or network badges. Mixed lounges stay separate from First and Business. Kept the existing eligibility and acquisition cost calculations, stored schema, Passport artwork and Lounge Cost interface.
+- Standardised Insights and 洞察 labels. Replaced the navigation sun with an outline gear.
+
+#### Mobile visual review
+
+Synthetic 390 × 844 Chromium captures at three scroll positions. These are simulated viewports.
+
+| Language and appearance | Profile | Habits and top lounge | Cost, milestone and recap |
+|---|---|---|---|
+| English light | [Profile](tests/previews/stats.png) | [Habits](tests/previews/stats-habits.png) | [Recap](tests/previews/stats-cost.png) |
+| English dark | [Profile](tests/previews/dark-stats.png) | [Habits](tests/previews/dark-stats-habits.png) | [Recap](tests/previews/dark-stats-cost.png) |
+| Traditional Chinese light | [Profile](tests/previews/zh-stats.png) | [Habits](tests/previews/zh-stats-habits.png) | [Recap](tests/previews/zh-stats-cost.png) |
+| Traditional Chinese dark | [Profile](tests/previews/zh-dark-stats.png) | [Habits](tests/previews/zh-dark-stats-habits.png) | [Recap](tests/previews/zh-dark-stats-cost.png) |
+
+#### Test evidence
+
+- Both Node suites passed, 14 cases in total. Chromium and simulated WebKit passed `python tests/insights.py`, `python tests/browser.py` and `python tests/remediation.py`. Use `BROWSER=webkit` for WebKit.
+- The new suite fixes the date to 15 June 2026 and checks the profile minimum and order, filtered comparisons, unknown and mixed lounges, future exclusion, overlapping cycles in Advanced mode, cumulative cycle endpoints and the link into Lounge Cost. It compares stored JSON before and after filter changes.
+- With all Insights disclosures expanded, neither engine showed horizontal page overflow at 320, 375, 390, 430, 768 or 1280px in either language or theme. Chromium with `AXE_PATH` passed selected axe A/AA checks including the expanded layouts. Offline regression and the v24 to v25 simulated worker update passed.
+- Physical iPhone Safari, Home Screen, VoiceOver and final visual acceptance remain open. For a UI rollback restore the shell from 860900b with a fresh worker cache version. Keep both storage keys and backups.
