@@ -1,5 +1,5 @@
 const prefix = "cx-lounge-tracker-v",
-  version = prefix + "26";
+  version = prefix + "27";
 const shell = [
   "./",
   "./index.html",

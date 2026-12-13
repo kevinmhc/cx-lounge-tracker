@@ -2900,6 +2900,11 @@
           drawWrappedSky(ctx, lounge?.airport);
           function write(text, x, y, size, color, maxWidth, weight=550, font="system-ui") {
             ctx.fillStyle = color;
+            // Keep the year, numeric totals and airport codes in their original faces.
+            if (isZh() && /\p{Script=Han}/u.test(text)) {
+              font = '"Songti TC", "Noto Serif CJK HK", "Noto Serif CJK TC", "PMingLiU", serif';
+              weight = Math.max(600, weight);
+            }
             ctx.font = weight+" "+size+"px "+font;
             lines.push(String(text));
             ctx.fillText(text, x, y, maxWidth);

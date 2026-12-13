@@ -92,3 +92,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Redesigned the local 1080 × 1920 Wrapped canvas as a travel poster with a flight path, layered landscape and destination artwork. Hiding the lounge also removes its skyline and awards. Financial details remain opt-in. The image shows up to two earned badges.
 - WebKit samples with synthetic data show the [guide](tests/previews/guide.png), [poster](tests/previews/wrapped.png), [中文分類方式](tests/previews/zh-guide.png) and [中文年度回顧](tests/previews/zh-wrapped.png).
 - 14 Node cases passed. Chromium and WebKit passed tests/insights.py and tests/browser.py including navigation, active profile rules, six widths, both themes and languages, PNG download, finance toggle image restoration, backup migration and service worker update. Selected Chromium axe checks passed. Inspected WebKit exports with and without personal and financial details. Physical iPhone retest and native sharing remain pending.
+
+### Traditional Chinese Wrapped typography · shell v27
+
+- Updated the [Traditional Chinese poster](tests/previews/zh-wrapped.png) to prefer local Songti TC with Traditional Chinese serif fallbacks. The year, standalone numbers and airport codes keep their existing fonts.
+- All 14 Node cases and the Chromium and WebKit browser suites passed. WebKit exported 1080 × 1920 PNGs with synthetic data in default, financial and private modes. The English default PNG matched the prior export byte for byte. The Linux sample uses a fallback font. Exact iPhone rendering remains subject to installed fonts and device testing.
