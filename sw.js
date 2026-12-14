@@ -1,10 +1,11 @@
 const prefix = "cx-lounge-tracker-v",
-  version = prefix + "37";
+  version = prefix + "38";
 const shell = [
   "./",
   "./index.html",
   "./app.js",
   "./model.js",
+  "./programmes.js",
   "./styles.css",
   "./lounges.js",
   "./lounges-sources.md",

@@ -1215,3 +1215,8 @@ input[type="checkbox"] {
   .journey-reach span+span { padding-left: 8px; }
   .visits-layout .row { padding-inline: 12px; gap: 10px; }
 }
+
+/* Leave room for long programme names on narrow screens. */
+.control:has(#programme-choice) { display: block; color: var(--secondary); }
+#programme-choice { display: block; width: 100%; text-align: left; color: var(--label); min-height: 44px; }
+#tier-choice { min-height: 44px; }

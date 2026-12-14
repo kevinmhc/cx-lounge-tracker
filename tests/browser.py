@@ -90,7 +90,31 @@ with sync_playwright() as pw:
  assert not errors,errors
  tab('cost')
  act('new')
+ assert not p.is_visible('#tier-choice')
+ p.select_option('#programme-choice','Cathay')
+ assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Green','Silver','Gold','Diamond']
+ p.select_option('#tier-choice','Diamond')
+ p.select_option('#programme-choice','Qatar Airways Privilege Club')
+ assert p.input_value('#tier-choice')==''
+ assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Burgundy','Silver','Gold','Platinum']
+ p.select_option('#tier-choice','custom')
+ p.fill('#tier','Personal tier')
+ p.select_option('#programme-choice','Cathay')
+ assert p.input_value('#tier-choice')=='Diamond'
+ p.select_option('#programme-choice','custom')
+ assert p.input_value('#tier')==''
  for k,v in dict(program="Test",tier="Sample",start="2024-01-01",end="2030-12-31",target="250").items():p.fill('#'+k,v)
+ save()
+ act('edit')
+ assert p.input_value('#program')=='Test' and p.input_value('#tier')=='Sample'
+ p.select_option('#programme-choice','Cathay')
+ p.select_option('#tier-choice','Silver')
+ save()
+ act('edit')
+ assert p.input_value('#programme-choice')=='Cathay' and p.input_value('#tier-choice')=='Silver'
+ p.select_option('#programme-choice','custom')
+ p.fill('#program','Test')
+ p.fill('#tier','Sample')
  save()
  act('addCost')
  p.fill('#spend-desc','Test')
@@ -314,7 +338,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"37"','"38"'))
+ worker.write_text(worker.read_text().replace('"38"','"39"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -323,7 +347,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v38')&&!keys.includes('cx-lounge-tracker-v37'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v39')&&!keys.includes('cx-lounge-tracker-v38'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

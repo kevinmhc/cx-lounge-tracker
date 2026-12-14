@@ -2528,11 +2528,24 @@
     });
   }
   function editCycle(c = {}) {
+    const programmes = window.LOUNGELY_PROGRAMMES || [];
+    const initial = programmes.find(p => p.name === c.program);
+    const custom = ["custom", copy("Other / Custom", "其他／自訂")];
+    const choose = ["", copy("Choose…", "請選擇…")];
+    const programmeOptions = [choose, ...programmes.map(p => [p.name, p.name]), custom];
+    const tierOptions = (programme, saved) => select(
+      "tier-choice", "Tier or name",
+      [choose, ...programme.tiers.map(t => [t, t]), custom],
+      programme.tiers.includes(saved) ? saved : saved ? "custom" : "",
+    );
     openSheet({
       title: L("Membership"),
       body:
-        input("program", "Programme", c.program) +
-        input("tier", "Tier or name", c.tier) +
+        select("programme-choice", "Programme", programmeOptions,
+          initial?.name || (c.program || !programmes.length ? "custom" : "")) +
+        input("program", copy("Programme name", "計劃名稱"), initial ? "" : c.program) +
+        '<div id="tier-options"></div>' +
+        input("tier", "Tier or name", initial?.tiers.includes(c.tier) ? "" : c.tier) +
         input("from", "Qualification start · optional", c.from, "date") +
         input("to", "Qualification end · optional", c.to, "date") +
         input("start", "Valid from", c.start, "date") +
@@ -2547,12 +2560,43 @@
         (state.settings.advanced
           ? input("increment", "Incremental acquisition cost", c.increment, "number")
           : ""),
+      onMount() {
+        const picker = by("programme-choice");
+        const drafts = new Map([[picker.value, { text: by("tier").value }]]);
+        let previous;
+        function updateTier() {
+          const customTier = picker.value === "custom" || by("tier-choice")?.value === "custom";
+          by("tier").closest("label").hidden = !customTier;
+        }
+        function updateProgramme() {
+          if (previous !== undefined) {
+            drafts.set(previous, { tier: by("tier-choice")?.value, text: by("tier").value });
+          }
+          previous = picker.value;
+          const programme = programmes.find(p => p.name === previous);
+          const draft = drafts.get(previous);
+          by("program").closest("label").hidden = previous !== "custom";
+          by("tier-options").innerHTML = programme ? tierOptions(programme, programme === initial ? c.tier : "") : "";
+          if (programme) {
+            if (draft?.tier !== undefined) by("tier-choice").value = draft.tier;
+            by("tier-choice").onchange = updateTier;
+          }
+          by("tier").value = draft?.text ?? "";
+          updateTier();
+        }
+        picker.onchange = updateProgramme;
+        updateProgramme();
+      },
       onSave() {
+        const programme = value("programme-choice");
+        const tier = by("tier-choice")?.value;
         const rec = {
           ...c,
           id: c.id || uid(),
+          program: programme === "custom" ? value("program") : programme,
+          tier: programme === "custom" || tier === "custom" ? value("tier") : tier,
           ...Object.fromEntries(
-            ["program", "tier", "from", "to", "start", "end"].map((k) => [
+            ["from", "to", "start", "end"].map((k) => [
               k,
               value(k),
             ]),

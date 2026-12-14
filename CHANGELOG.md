@@ -152,3 +152,9 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Keep the existing URL, PWA scope and start URL, icons, storage keys, backup IDs and schemas. Ignore a late PNG callback after the Wrapped preview closes.
 - Both Node suites and Chromium and WebKit browser suites passed after correcting About casing and the Wrapped callback. Run `python tests/brand_upgrade.py` with Playwright and Git history to repeat the local upgrade test. Both engines passed upgrades from production source fb6a82d and UAT 22ca7be to v37, including offline reopen, unchanged previous storage and retained synthetic visits, costs, preferences and custom lounge.
 - The first UAT simulation showed stale branding when started before the old worker controlled the page. The installed-app test now verifies control before updating. Physical Home Screen label refresh is OS-dependent and unverified. No production release.
+
+### Membership programmes · v2.1 draft · shell v38
+
+- Offer Cathay and Qatar Airways Privilege Club with programme-specific tiers and custom alternatives. Official links and review dates live in programmes.js, cached for offline use. British Airways and Qantas remain pending source verification.
+- Retain existing text fields in storage and backups. Switching programmes keeps separate drafts in the open form. No entitlement logic, automatic reassignment or calculation changes.
+- Both Node suites passed. Chromium and WebKit passed browser.py, remediation.py and brand_upgrade.py including offline upgrades from fb6a82d, 22ca7be and production 26a2350. One local server request disconnected during WebKit reload, with all upgrade assertions passing. Physical iPhone UAT and independent QA pending.

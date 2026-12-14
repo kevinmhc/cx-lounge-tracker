@@ -189,6 +189,7 @@ def run(browser, url):
     tab('cost')
     assert 'Unassigned costs' in p.inner_text('#view-cost')
     act('new')
+    p.select_option('#programme-choice','custom')
     for field, value in dict(program='Example',tier='First',start='2025-01-01',end='2025-12-31').items():
         p.fill('#'+field,value)
     save()
