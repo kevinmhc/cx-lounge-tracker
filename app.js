@@ -2531,7 +2531,10 @@
   }
   function editCycle(c = {}) {
     const programmes = window.LOUNGELY_PROGRAMMES || [];
-    const initial = programmes.find(p => p.name === c.program);
+    const advanced = state.settings.advanced;
+    const initial = c.program ? programmes.find(p => p.name === c.program) : cathay;
+    const simpleCathay = !advanced && !!cathay && initial === cathay;
+    const selectedProgramme = initial?.name || "custom";
     const custom = ["custom", copy("Other / Custom", "其他／自訂")];
     const choose = ["", copy("Choose…", "請選擇…")];
     const alliances = [...new Set(programmes.map(p => p.alliance).filter(Boolean))];
@@ -2541,17 +2544,20 @@
       ...(alliance ? [] : [custom]),
     ];
     const tierOptions = (programme, saved) => select(
-      "tier-choice", "Tier or name",
-      [choose, ...programme.tiers.map(t => [t, programme === cathay ? tierName(t) : t]), custom],
+      "tier-choice", simpleCathay ? copy("Cathay tier", "國泰會籍級別") : "Tier or name",
+      [choose, ...programme.tiers.map(t => [t, programme === cathay ? tierName(t) : t]),
+        ...(!simpleCathay || (saved && !programme.tiers.includes(saved)) ? [custom] : [])],
       programme.tiers.includes(saved) ? saved : saved ? "custom" : "",
     );
     openSheet({
       title: L("Membership"),
       body:
-        select("alliance", copy("Alliance", "航空聯盟"),
-          [["", copy("All alliances", "所有聯盟")], ...alliances], "") +
-        select("programme-choice", "Programme", programmeOptions(""),
-          initial?.name || (c.program || !programmes.length ? "custom" : "")) +
+        (advanced
+          ? select("alliance", copy("Alliance", "航空聯盟"),
+              [["", copy("All alliances", "所有聯盟")], ...alliances], "") +
+            select("programme-choice", "Programme", programmeOptions(""), selectedProgramme)
+          : `<input type="hidden" id="programme-choice" value="${esc(selectedProgramme)}">` +
+            (initial && !simpleCathay ? line("Programme", initial.name) : "")) +
         input("program", copy("Programme name", "計劃名稱"), initial ? "" : c.program) +
         '<div id="tier-options"></div>' +
         input("tier", "Tier or name", initial?.tiers.includes(c.tier) ? "" : c.tier) +
@@ -2611,7 +2617,7 @@
           updateTier();
         }
         by("start").oninput = by("start").onchange = updateAvailability;
-        by("alliance").onchange = () => {
+        if (advanced) by("alliance").onchange = () => {
           const selected = picker.value;
           const options = programmeOptions(value("alliance"));
           picker.replaceChildren(...options.map(([key, label]) => new Option(label, key)));

@@ -189,11 +189,12 @@ def run(browser, url):
     tab('cost')
     assert 'Unassigned costs' in p.inner_text('#view-cost')
     act('new')
-    p.select_option('#programme-choice','custom')
-    for field, value in dict(program='Example',tier='First',start='2025-01-01',end='2025-12-31').items():
+    p.select_option('#tier-choice','Silver')
+    for field, value in dict(start='2025-01-01',end='2025-12-31').items():
         p.fill('#'+field,value)
     save()
     assert not any(r.get('cycle') for r in data()['spends'])
+    assert data()['cycles'][0]['program']=='Cathay' and data()['cycles'][0]['tier']=='Silver'
     source=data()['cycles'][0]['id']
     act('assign-costs')
     p.fill('#batch-from','2024-12-01')

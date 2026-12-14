@@ -169,3 +169,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Filter local suggestions by oneworld, Star Alliance or SkyTeam. Include Singapore Airlines KrisFlyer and Delta SkyMiles with official sources. Keep custom entries under All alliances.
 - Separate required benefit dates from optional earning dates, show existing earning dates, explain their effect and focus the field needing correction. Remove the standing Diamond Exec note. Keep the effective date check and existing calculations.
 - Both Node suites, Chromium and WebKit browser and remediation suites, and six simulated offline upgrades passed. Verified WebKit form width at 320, 375, 390 and 430 px and saved a synthetic membership without earning dates. Physical iPhone UAT pending.
+
+### Cathay-first setup · v2.1 draft · shell v41
+
+- New Essential memberships open at Cathay tier with no status assumed. Advanced Mode retains the alliance filter, programme catalogue and custom setup. Existing non-Cathay memberships remain editable. Passport, stored data and calculations are unchanged.
+- Both Node suites, browser and remediation checks in Chromium and WebKit, and six offline upgrade simulations passed. Checked the Essential form at 320, 375, 390 and 430 px in WebKit. Physical iPhone UAT pending.

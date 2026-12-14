@@ -90,8 +90,16 @@ with sync_playwright() as pw:
  assert not errors,errors
  tab('cost')
  act('new')
- assert not p.is_visible('#tier-choice')
- p.select_option('#programme-choice','Cathay')
+ assert not p.is_visible('#alliance') and not p.is_visible('#programme-choice')
+ assert p.is_visible('#tier-choice') and p.input_value('#tier-choice')==''
+ assert 'Cathay tier' in p.inner_text('.sheet')
+ assert p.locator('#tier-choice option').count()==7
+ click('[data-sheet-close]')
+ tab('settings')
+ p.select_option('#mode','Advanced')
+ tab('cost')
+ act('new')
+ assert p.input_value('#programme-choice')=='Cathay'
  assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Green','Silver','Gold','Diamond','Diamond Exec','Diamond Plus']
  assert not p.locator('#cathay-tier-note').count()
  assert not p.is_visible('#from') and p.is_visible('#start')
@@ -155,6 +163,13 @@ with sync_playwright() as pw:
  p.select_option('#programme-choice','custom')
  p.fill('#program','Test')
  p.fill('#tier','Sample')
+ save()
+ tab('settings')
+ p.select_option('#mode','Essential')
+ tab('cost')
+ act('edit')
+ assert p.input_value('#program')=='Test' and p.input_value('#tier')=='Sample'
+ assert not p.is_visible('#alliance')
  save()
  act('addCost')
  p.fill('#spend-desc','Test')
@@ -285,10 +300,10 @@ with sync_playwright() as pw:
  check_brand('#view-settings')
  tab("cost")
  act("new")
- p.select_option("#alliance","oneworld")
+ assert not p.is_visible("#alliance")
  assert "會籍有效期" in p.inner_text(".sheet")
- p.select_option("#programme-choice","Cathay")
- assert p.locator("#tier-choice option").all_text_contents()[1:-1]==["綠卡","銀卡","金卡","鑽石卡","鑽石行政卡","鑽石尊尚卡"]
+ assert "國泰會籍級別" in p.inner_text(".sheet")
+ assert p.locator("#tier-choice option").all_text_contents()[1:]==["綠卡","銀卡","金卡","鑽石卡","鑽石行政卡","鑽石尊尚卡"]
  click("[data-sheet-close]")
  tab("settings")
  assert p.title()=='Loungely'
@@ -386,7 +401,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"40"','"41"'))
+ worker.write_text(worker.read_text().replace('"41"','"42"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -395,7 +410,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v41')&&!keys.includes('cx-lounge-tracker-v40'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v42')&&!keys.includes('cx-lounge-tracker-v41'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'
