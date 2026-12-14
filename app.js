@@ -6,7 +6,7 @@
   var STORAGE_KEY = "cx-lounge-tracker-v1";
   var APP_ID = "cx-lounge-tracker";
   var CURRENCIES = ["HKD", "USD", "JPY", "CNY", "GBP", "EUR", "CAD", "SGD", "THB", "TWD", "AUD"];
-  var TIERS = ["Green", "Silver", "Gold", "Diamond"];
+  const cathay = window.LOUNGELY_PROGRAMMES?.find(p => p.name === "Cathay");
   var CABINS = ["First", "Business", "Premium Economy", "Economy"];
 
   var I18N = {
@@ -726,7 +726,7 @@
   }
   function tierName(tier) {
     if (!tier) return t("settings.none");
-    if (isZh()) return ({ Green: "綠卡", Silver: "銀卡", Gold: "金卡", Diamond: "鑽石卡" })[tier] || tier;
+    if (isZh()) return ({ Green: "綠卡", Silver: "銀卡", Gold: "金卡", Diamond: "鑽石卡", "Diamond Exec": "鑽石行政卡", "Diamond Plus": "鑽石尊尚卡" })[tier] || tier;
     return tier;
   }
   function setTab(tab) {
@@ -1644,7 +1644,9 @@
     html += '<div class="section-title">' + esc(t("settings.tier")) + '</div><div class="group">';
     html += '<div class="field"><label class="field-label" for="set-tier">' + esc(t("settings.tier")) + '</label><select id="set-tier">';
     html += '<option value="">' + esc(t("settings.none")) + "</option>";
-    TIERS.forEach(function (tier) {
+    const currentTiers = cathay?.tiers || ["Green", "Silver", "Gold", "Diamond"];
+    currentTiers.forEach(function (tier) {
+      if (cathay?.availableFrom?.[tier] > todayYmd() && s.currentTier !== tier) return;
       html += '<option value="' + tier + '"' + (s.currentTier === tier ? " selected" : "") + ">" + esc(tierName(tier)) + "</option>";
     });
     html += "</select></div></div>";
@@ -2535,7 +2537,7 @@
     const programmeOptions = [choose, ...programmes.map(p => [p.name, p.name]), custom];
     const tierOptions = (programme, saved) => select(
       "tier-choice", "Tier or name",
-      [choose, ...programme.tiers.map(t => [t, t]), custom],
+      [choose, ...programme.tiers.map(t => [t, programme === cathay ? tierName(t) : t]), custom],
       programme.tiers.includes(saved) ? saved : saved ? "custom" : "",
     );
     openSheet({
@@ -2568,6 +2570,14 @@
           const customTier = picker.value === "custom" || by("tier-choice")?.value === "custom";
           by("tier").closest("label").hidden = !customTier;
         }
+        function updateAvailability() {
+          const programme = programmes.find(p => p.name === picker.value);
+          const start = value("start");
+          for (const option of by("tier-choice")?.options || []) {
+            const since = programme?.availableFrom?.[option.value];
+            option.disabled = !!since && !!start && start < since && !option.selected;
+          }
+        }
         function updateProgramme() {
           if (previous !== undefined) {
             drafts.set(previous, { tier: by("tier-choice")?.value, text: by("tier").value });
@@ -2579,11 +2589,22 @@
           by("tier-options").innerHTML = programme ? tierOptions(programme, programme === initial ? c.tier : "") : "";
           if (programme) {
             if (draft?.tier !== undefined) by("tier-choice").value = draft.tier;
-            by("tier-choice").onchange = updateTier;
+            if (programme === cathay) {
+              const note = document.createElement("p");
+              note.className = "hint";
+              note.id = "cathay-tier-note";
+              note.textContent = copy("Diamond Exec starts 1 January 2027. Diamond Plus is by invitation only.",
+                "鑽石行政卡由 2027 年 1 月 1 日起推出。鑽石尊尚卡只限獲邀會員。");
+              by("tier-options").append(note);
+              by("tier-choice").setAttribute("aria-describedby", note.id);
+            }
+            by("tier-choice").onchange = () => { updateTier(); updateAvailability(); };
+            updateAvailability();
           }
           by("tier").value = draft?.text ?? "";
           updateTier();
         }
+        by("start").oninput = by("start").onchange = updateAvailability;
         picker.onchange = updateProgramme;
         updateProgramme();
       },
@@ -2604,6 +2625,12 @@
           currency: value("unit"),
           target: number("target"),
         };
+        const since = programmes.find(p => p.name === rec.program)?.availableFrom?.[rec.tier];
+        const unchanged = c.program === rec.program && c.tier === rec.tier && c.start === rec.start;
+        if (since && rec.start && rec.start < since && !unchanged) {
+          toast(copy("Diamond Exec starts 1 January 2027. Check Valid from.", "鑽石行政卡由 2027 年 1 月 1 日起推出，請檢查生效日期。"));
+          return false;
+        }
         if (state.settings.advanced) rec.increment = number("increment");
         if (c.currency && c.currency !== rec.currency) {
           toast(L("Keep the original currency or add a cycle"));

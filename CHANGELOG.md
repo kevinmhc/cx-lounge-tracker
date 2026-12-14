@@ -158,3 +158,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Offer Cathay and Qatar Airways Privilege Club with programme-specific tiers and custom alternatives. Official links and review dates live in programmes.js, cached for offline use. British Airways and Qantas remain pending source verification.
 - Retain existing text fields in storage and backups. Switching programmes keeps separate drafts in the open form. No entitlement logic, automatic reassignment or calculation changes.
 - Both Node suites passed. Chromium and WebKit passed browser.py, remediation.py and brand_upgrade.py including offline upgrades from fb6a82d, 22ca7be and production 26a2350. One local server request disconnected during WebKit reload, with all upgrade assertions passing. Physical iPhone UAT and independent QA pending.
+
+### Cathay status changes · v2.1 draft · shell v39
+
+- Use Cathay’s official English and Traditional Chinese 2027 lists. Add Diamond Exec from 1 January 2027 and identify Diamond Plus as invitation only. Use Valid from for membership setup and the local date for Current tier. Preserve prior records and calculations.
+- Node, Chromium and WebKit passed, including the December/January boundary, bilingual labels, backups and six offline upgrade scenarios. Physical iPhone verification pending.

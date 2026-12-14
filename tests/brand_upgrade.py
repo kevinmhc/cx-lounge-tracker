@@ -64,7 +64,7 @@ def upgrade(browser, revision):
         page.close()
         page = context.new_page()
         page.goto(url)
-        page.wait_for_function("caches.keys().then(keys=>keys.length===1 && keys.includes('cx-lounge-tracker-v38'))")
+        page.wait_for_function("caches.keys().then(keys=>keys.length===1 && keys.includes('cx-lounge-tracker-v39'))")
         assert page.title() == "Loungely"
         assert page.evaluate("navigator.serviceWorker.ready.then(r=>!r.waiting)")
         Handler.offline = True

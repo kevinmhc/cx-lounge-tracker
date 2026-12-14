@@ -92,9 +92,22 @@ with sync_playwright() as pw:
  act('new')
  assert not p.is_visible('#tier-choice')
  p.select_option('#programme-choice','Cathay')
- assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Green','Silver','Gold','Diamond']
+ assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Green','Silver','Gold','Diamond','Diamond Exec','Diamond Plus']
+ assert 'invitation only' in p.inner_text('#cathay-tier-note')
+ exec_option=p.locator('#tier-choice option[value="Diamond Exec"]')
+ p.fill('#start','2026-12-31')
+ assert exec_option.evaluate("option=>option.disabled"),exec_option.evaluate("option=>option.outerHTML")
+ p.fill('#start','2027-01-01')
+ assert not exec_option.evaluate("option=>option.disabled")
+ p.select_option('#tier-choice','Diamond Exec')
+ p.fill('#start','2026-12-31')
+ p.fill('#end','2027-12-31')
+ save()
+ assert p.is_visible('#tier-choice') and p.input_value('#tier-choice')=='Diamond Exec'
+ p.fill('#start','2027-01-01')
  p.select_option('#tier-choice','Diamond')
  p.select_option('#programme-choice','Qatar Airways Privilege Club')
+ assert p.locator('#cathay-tier-note').count()==0
  assert p.input_value('#tier-choice')==''
  assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Burgundy','Silver','Gold','Platinum']
  p.select_option('#tier-choice','custom')
@@ -243,6 +256,12 @@ with sync_playwright() as pw:
  tab('settings')
  click('[data-set-lang="zh-Hant"]')
  check_brand('#view-settings')
+ tab("cost")
+ act("new")
+ p.select_option("#programme-choice","Cathay")
+ assert p.locator("#tier-choice option").all_text_contents()[1:-1]==["綠卡","銀卡","金卡","鑽石卡","鑽石行政卡","鑽石尊尚卡"]
+ click("[data-sheet-close]")
+ tab("settings")
  assert p.title()=='Loungely'
  for w in [320,375,390,430,768,1280]:
   p.set_viewport_size({'width':w,'height':812})
@@ -338,7 +357,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"38"','"39"'))
+ worker.write_text(worker.read_text().replace('"39"','"40"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -347,7 +366,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v39')&&!keys.includes('cx-lounge-tracker-v38'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v40')&&!keys.includes('cx-lounge-tracker-v39'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'
