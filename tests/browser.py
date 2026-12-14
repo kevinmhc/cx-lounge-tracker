@@ -93,7 +93,20 @@ with sync_playwright() as pw:
  assert not p.is_visible('#tier-choice')
  p.select_option('#programme-choice','Cathay')
  assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Green','Silver','Gold','Diamond','Diamond Exec','Diamond Plus']
- assert 'invitation only' in p.inner_text('#cathay-tier-note')
+ assert not p.locator('#cathay-tier-note').count()
+ assert not p.is_visible('#from') and p.is_visible('#start')
+ assert p.input_value('#alliance')==''
+ p.select_option('#alliance','oneworld')
+ assert p.input_value('#programme-choice')=='Cathay'
+ assert p.locator('#programme-choice option').all_text_contents()[1:]==['Cathay','Qatar Airways Privilege Club']
+ for alliance,name in [('Star Alliance','Singapore Airlines KrisFlyer'),('SkyTeam','Delta SkyMiles')]:
+  p.select_option('#alliance',alliance)
+  assert p.input_value('#programme-choice')=='' and not p.is_visible('#tier-choice')
+  assert p.locator('#programme-choice option').all_text_contents()[1:]==[name]
+  p.select_option('#programme-choice',name)
+  assert p.is_visible('#tier-choice')
+ p.select_option('#alliance','')
+ p.select_option('#programme-choice','Cathay')
  exec_option=p.locator('#tier-choice option[value="Diamond Exec"]')
  p.fill('#start','2026-12-31')
  assert exec_option.evaluate("option=>option.disabled"),exec_option.evaluate("option=>option.outerHTML")
@@ -116,9 +129,23 @@ with sync_playwright() as pw:
  assert p.input_value('#tier-choice')=='Diamond'
  p.select_option('#programme-choice','custom')
  assert p.input_value('#tier')==''
+ p.fill('#program','Test')
+ p.fill('#tier','Sample')
+ p.fill('#start','2027-01-01')
+ p.fill('#end','2026-12-31')
+ save()
+ assert p.evaluate("document.activeElement.id")=='end'
+ p.fill('#end','2027-12-31')
+ click('#earning-dates summary')
+ p.fill('#from','2026-01-01')
+ p.fill('#to','2025-12-31')
+ save()
+ assert p.evaluate("document.activeElement.id")=='to'
+ p.fill('#to','2026-12-31')
  for k,v in dict(program="Test",tier="Sample",start="2024-01-01",end="2030-12-31",target="250").items():p.fill('#'+k,v)
  save()
  act('edit')
+ assert p.is_visible('#from') and p.input_value('#to')=='2026-12-31'
  assert p.input_value('#program')=='Test' and p.input_value('#tier')=='Sample'
  p.select_option('#programme-choice','Cathay')
  p.select_option('#tier-choice','Silver')
@@ -258,6 +285,8 @@ with sync_playwright() as pw:
  check_brand('#view-settings')
  tab("cost")
  act("new")
+ p.select_option("#alliance","oneworld")
+ assert "會籍有效期" in p.inner_text(".sheet")
  p.select_option("#programme-choice","Cathay")
  assert p.locator("#tier-choice option").all_text_contents()[1:-1]==["綠卡","銀卡","金卡","鑽石卡","鑽石行政卡","鑽石尊尚卡"]
  click("[data-sheet-close]")
@@ -357,7 +386,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"39"','"40"'))
+ worker.write_text(worker.read_text().replace('"40"','"41"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -366,7 +395,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v40')&&!keys.includes('cx-lounge-tracker-v39'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v41')&&!keys.includes('cx-lounge-tracker-v40'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

@@ -163,3 +163,9 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Use Cathay’s official English and Traditional Chinese 2027 lists. Add Diamond Exec from 1 January 2027 and identify Diamond Plus as invitation only. Use Valid from for membership setup and the local date for Current tier. Preserve prior records and calculations.
 - Node, Chromium and WebKit passed, including the December/January boundary, bilingual labels, backups and six offline upgrade scenarios. Physical iPhone verification pending.
+
+### Alliance filter and membership dates · v2.1 draft · shell v40
+
+- Filter local suggestions by oneworld, Star Alliance or SkyTeam. Include Singapore Airlines KrisFlyer and Delta SkyMiles with official sources. Keep custom entries under All alliances.
+- Separate required benefit dates from optional earning dates, show existing earning dates, explain their effect and focus the field needing correction. Remove the standing Diamond Exec note. Keep the effective date check and existing calculations.
+- Both Node suites, Chromium and WebKit browser and remediation suites, and six simulated offline upgrades passed. Verified WebKit form width at 320, 375, 390 and 430 px and saved a synthetic membership without earning dates. Physical iPhone UAT pending.

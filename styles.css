@@ -1220,3 +1220,12 @@ input[type="checkbox"] {
 .control:has(#programme-choice) { display: block; color: var(--secondary); }
 #programme-choice { display: block; width: 100%; text-align: left; color: var(--label); min-height: 44px; }
 #tier-choice { min-height: 44px; }
+#alliance { min-height: 44px; }
+.membership-dates { border: 0; padding: 0; margin: 20px 0 12px; min-width: 0; }
+.membership-dates legend { font-size: 17px; font-weight: 650; padding: 0; }
+.membership-dates .hint { margin: 4px 0 12px; }
+.membership-dates .control { margin: 0; border-radius: 0; }
+.membership-dates .control:first-of-type { border-radius: 16px 16px 0 0; }
+.membership-dates .control:last-of-type { border-radius: 0 0 16px 16px; border-top: 1px solid var(--separator); }
+#earning-dates { margin-top: 0; }
+#earning-dates summary { color: var(--green); min-height: 44px; font-size: 15px; }

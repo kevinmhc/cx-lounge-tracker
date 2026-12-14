@@ -2534,7 +2534,12 @@
     const initial = programmes.find(p => p.name === c.program);
     const custom = ["custom", copy("Other / Custom", "其他／自訂")];
     const choose = ["", copy("Choose…", "請選擇…")];
-    const programmeOptions = [choose, ...programmes.map(p => [p.name, p.name]), custom];
+    const alliances = [...new Set(programmes.map(p => p.alliance).filter(Boolean))];
+    const programmeOptions = alliance => [
+      choose,
+      ...programmes.filter(p => !alliance || p.alliance === alliance).map(p => [p.name, p.name]),
+      ...(alliance ? [] : [custom]),
+    ];
     const tierOptions = (programme, saved) => select(
       "tier-choice", "Tier or name",
       [choose, ...programme.tiers.map(t => [t, programme === cathay ? tierName(t) : t]), custom],
@@ -2543,15 +2548,25 @@
     openSheet({
       title: L("Membership"),
       body:
-        select("programme-choice", "Programme", programmeOptions,
+        select("alliance", copy("Alliance", "航空聯盟"),
+          [["", copy("All alliances", "所有聯盟")], ...alliances], "") +
+        select("programme-choice", "Programme", programmeOptions(""),
           initial?.name || (c.program || !programmes.length ? "custom" : "")) +
         input("program", copy("Programme name", "計劃名稱"), initial ? "" : c.program) +
         '<div id="tier-options"></div>' +
         input("tier", "Tier or name", initial?.tiers.includes(c.tier) ? "" : c.tier) +
-        input("from", "Qualification start · optional", c.from, "date") +
-        input("to", "Qualification end · optional", c.to, "date") +
-        input("start", "Valid from", c.start, "date") +
-        input("end", "Expiry", c.end, "date") +
+        `<fieldset class="membership-dates">
+          <legend>${copy("Membership validity", "會籍有效期")}</legend>
+          <p class="hint" id="validity-help">${copy("Only visits during this period can count towards your lounge cost.", "只有在此期間的到訪才可計入每次到訪成本。")}</p>
+          ${input("start", copy("Benefits start", "權益生效日"), c.start, "date")}
+          ${input("end", copy("Last valid day", "最後有效日"), c.end, "date")}
+        </fieldset>
+        <details id="earning-dates" class="membership-dates" ${c.from || c.to ? "open" : ""}>
+          <summary>${copy("When you earned the tier · Optional", "賺取會籍的期間（選填）")}</summary>
+          <p class="hint" id="earning-help">${copy("Enter the period you earned or renewed this tier. For example, you might earn it in 2026 and use it in 2027. These dates don’t affect visit counts.", "填寫賺取或續會的期間。例如，2026 年累積會籍積分，2027 年享用權益。這些日期不影響到訪次數。")}</p>
+          ${input("from", copy("Earning start", "累積開始日"), c.from, "date")}
+          ${input("to", copy("Earning end", "累積結束日"), c.to, "date")}
+        </details>` +
         select(
           "unit",
           "Reporting currency",
@@ -2589,15 +2604,6 @@
           by("tier-options").innerHTML = programme ? tierOptions(programme, programme === initial ? c.tier : "") : "";
           if (programme) {
             if (draft?.tier !== undefined) by("tier-choice").value = draft.tier;
-            if (programme === cathay) {
-              const note = document.createElement("p");
-              note.className = "hint";
-              note.id = "cathay-tier-note";
-              note.textContent = copy("Diamond Exec starts 1 January 2027. Diamond Plus is by invitation only.",
-                "鑽石行政卡由 2027 年 1 月 1 日起推出。鑽石尊尚卡只限獲邀會員。");
-              by("tier-options").append(note);
-              by("tier-choice").setAttribute("aria-describedby", note.id);
-            }
             by("tier-choice").onchange = () => { updateTier(); updateAvailability(); };
             updateAvailability();
           }
@@ -2605,6 +2611,22 @@
           updateTier();
         }
         by("start").oninput = by("start").onchange = updateAvailability;
+        by("alliance").onchange = () => {
+          const selected = picker.value;
+          const options = programmeOptions(value("alliance"));
+          picker.replaceChildren(...options.map(([key, label]) => new Option(label, key)));
+          picker.value = options.some(([key]) => key === selected) ? selected : "";
+          if (picker.value !== selected) updateProgramme();
+        };
+        for (const [start, end, help] of [["start", "end", "validity-help"], ["from", "to", "earning-help"]]) {
+          for (const id of [start, end]) {
+            by(id).required = start === "start";
+            by(id).setAttribute("aria-describedby", help);
+          }
+          const setMinimum = () => { by(end).min = value(start); };
+          by(start).addEventListener("input", setMinimum);
+          setMinimum();
+        }
         picker.onchange = updateProgramme;
         updateProgramme();
       },
@@ -2625,11 +2647,20 @@
           currency: value("unit"),
           target: number("target"),
         };
+        function dateError(id, message) {
+          if (id === "to") by("earning-dates").open = true;
+          by(id).focus();
+          toast(message);
+          return false;
+        }
+        if (!rec.start) return dateError("start", copy("Enter the first day of benefits.", "請填寫權益生效日。"));
+        if (!rec.end) return dateError("end", copy("Enter the last day of benefits.", "請填寫最後有效日。"));
+        if (rec.end < rec.start) return dateError("end", copy("Validity cannot end before benefits start.", "最後有效日不可早於權益生效日。"));
+        if (rec.from && rec.to && rec.to < rec.from) return dateError("to", copy("Earning cannot end before it starts.", "累積結束日不可早於開始日。"));
         const since = programmes.find(p => p.name === rec.program)?.availableFrom?.[rec.tier];
         const unchanged = c.program === rec.program && c.tier === rec.tier && c.start === rec.start;
-        if (since && rec.start && rec.start < since && !unchanged) {
-          toast(copy("Diamond Exec starts 1 January 2027. Check Valid from.", "鑽石行政卡由 2027 年 1 月 1 日起推出，請檢查生效日期。"));
-          return false;
+        if (since && rec.start < since && !unchanged) {
+          return dateError("start", copy("Diamond Exec benefits start on or after 1 January 2027.", "鑽石行政卡權益最早於 2027 年 1 月 1 日生效。"));
         }
         if (state.settings.advanced) rec.increment = number("increment");
         if (c.currency && c.currency !== rec.currency) {
