@@ -191,3 +191,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Use a champagne panel, deep jade text and Next button, and a two-tone ring around each highlighted control. No interaction or data changes.
 - Node and both browser suites passed. Checked all four steps in light and dark WebKit at 320, 375, 390 and 430 px. A concurrent Chromium upgrade from 22ca7be failed its page-title assertion. All six Chromium and WebKit upgrades passed on an isolated rerun. Physical iPhone UAT pending.
+
+### Traditional Chinese navigation · v2.1 draft · shell v45
+
+- Use 回顧 for the Insights tab, page heading and guided tour. Keep English labels unchanged.
+- Node, Chromium and WebKit browser and Insights tests passed, including light and dark layouts at six widths.

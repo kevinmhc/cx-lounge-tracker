@@ -34,7 +34,7 @@ Filter dates and membership. Prioritise totals, unique lounges, airports, new co
 
 ### Final Insights and navigation refinement
 
-Use the Insights label (洞察) throughout and a 24-unit outline gear for Settings. Preserve the approved Passport stamps, Lounge Cost layout and stored records. Derive the profile locally on demand in both languages. The selected membership uses the same eligible visits as Lounge Cost. All visits includes unattributed records. Exclude dates after today in the device's local calendar.
+Use the Insights label (回顧) throughout and a 24-unit outline gear for Settings. Preserve the approved Passport stamps, Lounge Cost layout and stored records. Derive the profile locally on demand in both languages. The selected membership uses the same eligible visits as Lounge Cost. All visits includes unattributed records. Exclude dates after today in the device's local calendar.
 
 1. **Your Flying DNA** requires five filtered visits. Show a count below that minimum. Use the first matching rule below and show the supporting counts or share. Show the order as short numbered rules, highlight the first match and explain the repeat-visit fallback. These thresholds are design defaults, not stored preferences.
    - First Class Regular when at least half of visits were to First-only lounges.
