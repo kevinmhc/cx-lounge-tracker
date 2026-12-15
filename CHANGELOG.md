@@ -180,3 +180,9 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Introduce four tabs with animated skyline scenes, English and Traditional Chinese text, Back, Next and Skip. Respect reduced motion. The one-time flag is local and separate from records and backups.
 - Replace the header arrow with an outline sofa. Shorten Heathrow picker labels and avoid repeated airport codes in recent, grouped and selected lounge labels. Preserve full search names and saved data.
 - Both Node suites and Chromium and WebKit browser and remediation tests passed. All six offline upgrade simulations passed despite a test-server disconnect during reload. Physical iPhone UAT pending.
+
+### Interactive introduction · v2.1 draft · shell v43
+
+- Replace the banner tour with a guide on the actual four tabs. Let users try Quick Log, open a stamp, inspect or add a membership and filter Insights. Pause for sheets, follow tab changes, and offer Replay tour in Settings.
+- Show the interactive version once even if the earlier banner was seen. No synthetic records are written by the tour. Normal save actions remain live.
+- Node, Chromium and WebKit browser and remediation checks passed, including opening and cancelling real forms, unchanged records, replay, Skip and reduced motion. Six offline upgrade simulations passed. Verified all four targets clear the guide at 320, 375, 390 and 430 px in WebKit using the UAT fixture. Physical iPhone review pending.

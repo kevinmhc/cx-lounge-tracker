@@ -780,6 +780,7 @@
     if (currentTab === "cost") renderCost();
     if (currentTab === "stats") renderStats();
     if (currentTab === "settings") renderSettings();
+    syncTour();
   }
   function visitsSorted(includeFuture=false) {
     return (includeFuture ? state.visits.slice() : Tracker.actual(state.visits)).sort(function (a, b) {
@@ -3185,6 +3186,7 @@
         : "") +
       networks() +
       action("manage", "Manage memberships") +
+      action("tour", copy("Replay tour", "重新觀看導覽")) +
       "<h3>"+L("Backup & restore")+"</h3>" +
       line("Last confirmed export", s.backup?.slice(0, 10)) +
       select("reminder", "Monthly reminder", ["Off", "On"], s.reminder) +
@@ -3232,6 +3234,7 @@
         return openSpendSheet();
       case "assign-costs":return assignPastCosts();
       case "remove-cycle":return removeMembership();
+      case "tour":return introduceVersion(true);
       case "manage":
         return setTab("cost");
       case "new":
@@ -3513,49 +3516,99 @@
       },
     });
   }
-  function introduceVersion() {
-    const key = "loungely-intro-v2.1";
-    if (localStorage.getItem(key) || !window.HTMLDialogElement) return;
-    const steps = [
-      ["HKG", "tab.visits", copy("Log a lounge visit", "記錄到訪"),
-        copy("Choose a lounge and date. Add a flight, notes or a rating whenever you like.", "選擇貴賓室和日期即可。航班、備註和評分可隨時補上。")],
-      ["LHR", "tab.passport", copy("Collect your stamps", "收集印章"),
-        copy("Your first visit earns a stamp. Open Passport to see which lounges are still on your list.", "首次到訪即可獲得印章。打開貴賓室護照，看看還有哪些貴賓室值得探索。")],
-      ["SIN", "tab.cost", copy("Know your cost per visit", "了解每次到訪成本"),
-        copy("Add your tier, benefit dates and membership costs. Loungely divides the cost across eligible visits.", "加入會籍級別、有效期和會籍成本，Loungely 會按合資格的到訪次數計算平均成本。")],
-      ["HND", "tab.stats", copy("See your year in travel", "回顧你的旅程"),
-        copy("Discover your most visited lounge and create a Lounge Wrapped recap from your visits.", "找出最常到訪的貴賓室，並用你的記錄製作年度貴賓室回顧。")],
+  const introKey = "loungely-tour-v2.1";
+  const tourTabs = ["visits", "passport", "cost", "stats"];
+  function tourTarget() {
+    if (currentTab === "visits") return [
+      '[data-do="log"]',
+      copy("Tap Log a Lounge Visit to try it. Only the lounge and date are required.",
+        "點按記錄到訪試試看。只需選擇貴賓室和日期。"),
     ];
-    const dialog = document.createElement("dialog");
-    dialog.id = "intro";
-    dialog.setAttribute("aria-labelledby", "intro-title");
-    dialog.innerHTML = `<div class="intro-banner">
-      <strong>${brand.name} · 2.1</strong><button id="intro-skip">${copy("Skip","略過")}</button>
-      <div id="intro-scene"></div></div>
-      <div class="intro-body"><div aria-live="polite" aria-atomic="true" id="intro-copy"></div>
-      <div class="intro-actions"><button id="intro-back">${copy("Back","上一步")}</button>
-      <button class="primary" id="intro-next" autofocus></button></div></div>`;
-    document.body.append(dialog);
-    let index = 0;
-    function showStep() {
-      const [airport, tab, title, body] = steps[index];
-      by("intro-scene").innerHTML = journeySky(airport);
-      by("intro-copy").innerHTML = `<section><strong>${index + 1} / ${steps.length} · ${esc(t(tab))}</strong>
-        <h2 id="intro-title">${esc(title)}</h2><p>${esc(body)}</p></section>`;
-      by("intro-back").hidden = !index;
-      by("intro-next").textContent = index === steps.length - 1 ? copy("Get started","開始使用") : copy("Next","下一步");
+    if (currentTab === "passport") return by("view-passport").querySelector(".stamp") ? [
+      ".stamp",
+      copy("Tap a stamp to see the lounge or save it as a favourite. Your first visit fills it in.",
+        "點按印章查看貴賓室或加入最愛。首次到訪後，印章就會上色。"),
+    ] : [
+      "#airport",
+      copy("Try a different airport or collection to find a lounge.", "選擇其他機場或收藏系列，尋找貴賓室。"),
+    ];
+    if (currentTab === "cost") return current() ? [
+      '[data-do="edit"]',
+      copy("Open your membership to review the dates that determine which visits count.",
+        "打開會籍查看有效期，了解哪些到訪會計入成本。"),
+    ] : [
+      '[data-do="new"]',
+      copy("Tap Add membership to see how to set your tier and benefit dates. You can cancel without saving.",
+        "點按新增會籍，看看如何設定級別及有效期。你可以取消而不儲存。"),
+    ];
+    return [".profile-filters .control",
+      copy("Try the year filter to explore your travel habits. Your profile grows with each visit.",
+        "試試選擇年份，探索你的旅遊習慣。每次到訪都會豐富你的旅遊檔案。")];
+  }
+  function endTour() {
+    by("intro")?.remove();
+    by("app").removeAttribute("data-touring");
+    document.querySelector(".tour-target")?.classList.remove("tour-target");
+    document.removeEventListener("keydown", escapeTour);
+  }
+  function escapeTour(event) {
+    if (event.key === "Escape" && !sheetStack.length && !event.target.closest(".sheet")) endTour();
+  }
+  function syncTour() {
+    const guide = by("intro");
+    if (!guide) return;
+    const index = tourTabs.indexOf(currentTab);
+    if (index < 0) return endTour();
+    const [selector, hint] = tourTarget();
+    const target = by("view-" + currentTab).querySelector(selector);
+    if (!target) return endTour();
+    document.querySelector(".tour-target")?.classList.remove("tour-target");
+    target.classList.add("tour-target");
+    const changed = guide.dataset.tab !== currentTab;
+    guide.dataset.tab = currentTab;
+    const label = (index + 1) + " / " + tourTabs.length + " · " + t("tab." + currentTab);
+    if (changed || by("intro-copy").dataset.hint !== hint) {
+      by("intro-copy").dataset.hint = hint;
+      by("intro-copy").innerHTML = `<section><strong>${esc(label)}</strong><p>${esc(hint)}</p></section>`;
     }
-    by("intro-skip").onclick = () => dialog.close();
-    by("intro-back").onclick = () => { index--; showStep(); if (!index) by("intro-next").focus(); };
-    by("intro-next").onclick = () => {
-      if (index === steps.length - 1) dialog.close();
-      else { index++; showStep(); }
+    by("intro-back").hidden = index === 0;
+    by("intro-next").textContent = index === tourTabs.length - 1
+      ? copy("Finish", "完成") : copy("Next", "下一步");
+    if (changed) requestAnimationFrame(() => {
+      if (!guide.isConnected || !target.isConnected || sheetStack.length) return;
+      const box = target.getBoundingClientRect();
+      const bottom = guide.getBoundingClientRect().top - 16;
+      if (box.bottom > bottom) window.scrollBy(0, box.bottom - bottom);
+    });
+  }
+  function introduceVersion(replay = false) {
+    if (by("intro") || (!replay && localStorage.getItem(introKey))) return;
+    const guide = document.createElement("aside");
+    guide.id = "intro";
+    guide.setAttribute("aria-label", copy("Loungely tour", "Loungely 導覽"));
+    guide.innerHTML = `<div aria-live="polite" aria-atomic="true" id="intro-copy"></div>
+      <div class="intro-actions">
+        <button id="intro-skip">${copy("Skip","略過")}</button>
+        <button id="intro-back">${copy("Back","上一步")}</button>
+        <button id="intro-next">${copy("Next","下一步")}</button>
+      </div>`;
+    const app = by("app");
+    app.append(guide);
+    app.dataset.touring = "";
+    by("intro-skip").onclick = endTour;
+    by("intro-back").onclick = () => {
+      setTab(tourTabs[tourTabs.indexOf(currentTab) - 1]);
+      if (by("intro-back")?.hidden) by("intro-next").focus({preventScroll:true});
     };
-    dialog.onclose = () => { dialog.remove(); };
-    showStep();
-    dialog.showModal();
-    // Keep the tour preference separate from visits, backups and the shell cache version.
-    try { localStorage.setItem(key, "seen"); } catch { /* The tour remains dismissible. */ }
+    by("intro-next").onclick = () => {
+      const next = tourTabs[tourTabs.indexOf(currentTab) + 1];
+      if (!next) endTour();
+      setTab(next || "visits");
+    };
+    document.addEventListener("keydown", escapeTour);
+    if (replay) setTab("visits");
+    else syncTour();
+    try { localStorage.setItem(introKey, "seen"); } catch { /* Still dismissible without storage. */ }
   }
   function init() {
     try {

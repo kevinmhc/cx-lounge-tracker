@@ -35,9 +35,27 @@ with sync_playwright() as pw:
  p.screenshot(path='/tmp/tour-start.png')
  p.click('#intro-next')
  p.click('#intro-back')
- for label in ['Visits','Passport','Cost','Insights']:
+ before_tour=p.evaluate("localStorage.getItem('cx-lounge-tracker-v2')")
+ for label,tab_id in [('Visits','visits'),('Passport','passport'),('Cost','cost'),('Insights','stats')]:
   assert label in p.inner_text('#intro-copy')
+  assert p.is_visible('#view-'+tab_id+' .tour-target')
+  if tab_id!='stats':
+   p.click('.tour-target')
+   assert p.is_visible('.sheet') and not p.is_visible('#intro')
+   p.click('[data-sheet-close]')
+   assert p.is_visible('#intro')
+  else:
+   p.select_option('#year','all')
+   assert p.input_value('#year')=='all'
+   p.select_option('#year',index=1)
   p.click('#intro-next')
+ assert not p.is_visible('#intro') and p.is_visible('#view-visits')
+ assert before_tour==p.evaluate("localStorage.getItem('cx-lounge-tracker-v2')")
+ p.click('.tab[data-tab=settings]')
+ p.click('[data-do=tour]')
+ p.click('.tab[data-tab=passport]')
+ assert 'Passport' in p.inner_text('#intro-copy')
+ p.keyboard.press('Escape')
  assert not p.is_visible('#intro')
  p.reload()
  assert not p.locator('#intro').count()
@@ -324,7 +342,7 @@ with sync_playwright() as pw:
  tab('settings')
  click('[data-set-lang="zh-Hant"]')
  check_brand('#view-settings')
- p.evaluate("localStorage.removeItem('loungely-intro-v2.1')")
+ p.evaluate("localStorage.removeItem('loungely-tour-v2.1')")
  p.reload()
  assert '到訪' in p.inner_text('#intro-copy')
  assert p.locator('#intro-copy section').evaluate('el=>getComputedStyle(el).animationName')=='none'
@@ -434,7 +452,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"42"','"43"'))
+ worker.write_text(worker.read_text().replace('"43"','"44"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -443,7 +461,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v43')&&!keys.includes('cx-lounge-tracker-v42'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v44')&&!keys.includes('cx-lounge-tracker-v43'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'
