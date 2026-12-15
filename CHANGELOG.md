@@ -186,3 +186,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Replace the banner tour with a guide on the actual four tabs. Let users try Quick Log, open a stamp, inspect or add a membership and filter Insights. Pause for sheets, follow tab changes, and offer Replay tour in Settings.
 - Show the interactive version once even if the earlier banner was seen. No synthetic records are written by the tour. Normal save actions remain live.
 - Node, Chromium and WebKit browser and remediation checks passed, including opening and cancelling real forms, unchanged records, replay, Skip and reduced motion. Six offline upgrade simulations passed. Verified all four targets clear the guide at 320, 375, 390 and 430 px in WebKit using the UAT fixture. Physical iPhone review pending.
+
+### Guided tour contrast · v2.1 draft · shell v44
+
+- Use a champagne panel, deep jade text and Next button, and a two-tone ring around each highlighted control. No interaction or data changes.
+- Node and both browser suites passed. Checked all four steps in light and dark WebKit at 320, 375, 390 and 430 px. A concurrent Chromium upgrade from 22ca7be failed its page-title assertion. All six Chromium and WebKit upgrades passed on an isolated rerun. Physical iPhone UAT pending.
