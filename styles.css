@@ -1229,3 +1229,25 @@ input[type="checkbox"] {
 .membership-dates .control:last-of-type { border-radius: 0 0 16px 16px; border-top: 1px solid var(--separator); }
 #earning-dates { margin-top: 0; }
 #earning-dates summary { color: var(--green); min-height: 44px; font-size: 15px; }
+
+/* One-time v2.1 introduction */
+#intro { margin: auto; width: min(380px, 90vw); max-height: 88dvh; padding: 0; border: 0; border-radius: 16px; color: var(--label); background: var(--card); }
+#intro::backdrop { background: rgba(4, 24, 20, .64); }
+.intro-banner { position: relative; background: #103f37; color: #efd49e; }
+.intro-banner strong { position: absolute; left: 20px; top: 16px; font-size: 15px; }
+#intro-skip { position: absolute; right: 4px; top: 4px; padding: 0 16px; color: white; z-index: 1; }
+#intro-scene { padding-top: 28px; overflow: hidden; }
+#intro .journey-sky { display: block; position: static; width: 100%; max-width: none; height: auto; mask-image: none; -webkit-mask-image: none; }
+.intro-body { padding: 20px; }
+#intro-copy strong { color: var(--green); font-size: 14px; }
+#intro-title { margin: 10px 0 8px; font-size: 23px; line-height: 1.2; }
+#intro-copy p { color: var(--secondary); font-size: 16px; line-height: 1.45; margin: 0 0 16px; min-height: 4.35em; }
+.intro-actions { display: flex; gap: 16px; align-items: center; }
+#intro-back { padding: 0 8px; color: var(--green); white-space: nowrap; }
+#intro-next { margin: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  #intro-copy section { animation: intro-copy .3s ease-out; }
+  #intro-scene .journey-sky { animation: intro-sky .55s ease-out; }
+}
+@keyframes intro-copy { from { opacity: 0; transform: translateY(6px); } }
+@keyframes intro-sky { from { opacity: .5; transform: scale(1.06); } }

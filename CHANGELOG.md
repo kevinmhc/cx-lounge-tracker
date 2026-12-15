@@ -174,3 +174,9 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - New Essential memberships open at Cathay tier with no status assumed. Advanced Mode retains the alliance filter, programme catalogue and custom setup. Existing non-Cathay memberships remain editable. Passport, stored data and calculations are unchanged.
 - Both Node suites, browser and remediation checks in Chromium and WebKit, and six offline upgrade simulations passed. Checked the Essential form at 320, 375, 390 and 430 px in WebKit. Physical iPhone UAT pending.
+
+### First visit to v2.1 · draft · shell v42
+
+- Introduce four tabs with animated skyline scenes, English and Traditional Chinese text, Back, Next and Skip. Respect reduced motion. The one-time flag is local and separate from records and backups.
+- Replace the header arrow with an outline sofa. Shorten Heathrow picker labels and avoid repeated airport codes in recent, grouped and selected lounge labels. Preserve full search names and saved data.
+- Both Node suites and Chromium and WebKit browser and remediation tests passed. All six offline upgrade simulations passed despite a test-server disconnect during reload. Physical iPhone UAT pending.

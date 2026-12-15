@@ -30,6 +30,32 @@ with sync_playwright() as pw:
  p.on("pageerror",lambda e:errors.append(str(e)))
  p.goto(url)
  p.evaluate('navigator.serviceWorker.ready')
+ assert p.is_visible('#intro') and p.locator('.sofa-mark').count()==1
+ p.wait_for_timeout(600)
+ p.screenshot(path='/tmp/tour-start.png')
+ p.click('#intro-next')
+ p.click('#intro-back')
+ for label in ['Visits','Passport','Cost','Insights']:
+  assert label in p.inner_text('#intro-copy')
+  p.click('#intro-next')
+ assert not p.is_visible('#intro')
+ p.reload()
+ assert not p.locator('#intro').count()
+ original_state=p.evaluate("localStorage.getItem('cx-lounge-tracker-v2')")
+ p.evaluate('''() => {
+  const k='cx-lounge-tracker-v2',d=JSON.parse(localStorage.getItem(k));
+  d.favorites=['lhr-business','lhr-first','sin-cx','hnd-cx'];
+  localStorage.setItem(k,JSON.stringify(d));
+ }''')
+ p.reload()
+ p.click('[data-do=log]')
+ p.click('#pick-lounge-btn')
+ for key,label in [('lhr-business','LHR • Business Class Lounge'),('lhr-first','LHR • First Class Lounge'),('sin-cx','SIN • Cathay Pacific Lounge'),('hnd-cx','HND • Cathay Pacific Lounge')]:
+  assert p.locator('[data-pick="'+key+'"]').first.inner_text()==label
+ p.fill('#lounge-q','Cathay Pacific Business Class Lounge LHR')
+ p.click('[data-pick=lhr-business]')
+ assert p.inner_text('#pick-lounge-btn')=='LHR • Business Class Lounge'
+ p.evaluate("s=>localStorage.setItem('cx-lounge-tracker-v2',s)",original_state)
  p.reload()
  assert p.title()=='Loungely'
  assert p.locator('meta[name="apple-mobile-web-app-title"]').get_attribute('content')=='Loungely'
@@ -298,6 +324,13 @@ with sync_playwright() as pw:
  tab('settings')
  click('[data-set-lang="zh-Hant"]')
  check_brand('#view-settings')
+ p.evaluate("localStorage.removeItem('loungely-intro-v2.1')")
+ p.reload()
+ assert '到訪' in p.inner_text('#intro-copy')
+ assert p.locator('#intro-copy section').evaluate('el=>getComputedStyle(el).animationName')=='none'
+ p.click('#intro-skip')
+ p.reload()
+ assert not p.locator('#intro').count()
  tab("cost")
  act("new")
  assert not p.is_visible("#alliance")
@@ -401,7 +434,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"41"','"42"'))
+ worker.write_text(worker.read_text().replace('"42"','"43"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -410,7 +443,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v42')&&!keys.includes('cx-lounge-tracker-v41'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v43')&&!keys.includes('cx-lounge-tracker-v42'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

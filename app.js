@@ -670,6 +670,12 @@
     }
     return n;
   }
+  function pickerLabel(l, grouped = false) {
+    const name = stripCornerQuotes(isZh() ? (l.nameZh || l.name) : l.name);
+    const short = l.id === "lhr-business" || l.id === "lhr-first"
+      ? name.replace(/^(Cathay Pacific |國泰航空)/, "") : name;
+    return grouped ? short : l.airport + " • " + short;
+  }
   function roomClassLabel(cls) {
     if (cls === "First") return isZh() ? "頭等" : "First";
     if (cls === "Business") return isZh() ? "商務" : "Business";
@@ -1049,7 +1055,7 @@
     var fl = parseFlightNo(v.flightNo);
     var body = '<div class="group form-group">' +
       fieldRow(t("visits.lounge"), '<button type="button" class="picker-btn' + (l ? "" : " placeholder") + '" id="pick-lounge-btn">' +
-        esc(l ? loungeName(l) + " · " + l.airport : t("visits.pickLounge")) + "</button>") +
+        esc(l ? pickerLabel(l) : t("visits.pickLounge")) + "</button>") +
       fieldRow(t("visits.date"), '<input type="date" id="visit-date" value="' + esc(v.date) + '" required>') +
       fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
       '<details class="optional"><summary>'+L("Notes & ratings")+' '+(state.settings.advanced?(isZh()?" · 進入方式":" · Access"):"")+'</summary>'+
@@ -1069,7 +1075,7 @@
             sheet.dataset.loungeId = id;
             var picked = getLounge(id);
             var btn = sheet.querySelector("#pick-lounge-btn");
-            btn.textContent = picked ? loungeName(picked) + " · " + picked.airport : t("visits.pickLounge");
+            btn.textContent = picked ? pickerLabel(picked) : t("visits.pickLounge");
             btn.classList.toggle("placeholder", !picked);
           });
         });
@@ -1184,13 +1190,13 @@
       return tokens.every(function (tok) { return blob.indexOf(tok) >= 0; });
     });
     var html = '<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg><input type="search" id="lounge-q" placeholder="' + esc(t("visits.search")) + '" value="' + esc(query || "") + '"></div>';
-    if(!q&&recent().length)html+='<h3>' + L("Recent & favourites") + '</h3>'+recent().map(l=>'<button class="row" data-pick="'+esc(l.id)+'">'+esc(l.airport+" · "+loungeName(l))+'</button>').join("")
+    if(!q&&recent().length)html+='<h3>' + L("Recent & favourites") + '</h3>'+recent().map(l=>'<button class="row" data-pick="'+esc(l.id)+'">'+esc(pickerLabel(l))+'</button>').join("")
     if (!list.length) html += '<p class="muted">' + esc(t("noMatch")) + "</p>";
     groupByAirport(list).forEach(function (g) {
       var sample = g.lounges[0];
       html += '<div class="airport-label">' + esc(sample.airport + " · " + cityName(sample)) + '</div><div class="group">';
       g.lounges.forEach(function (l) {
-        html += '<button type="button" class="row" data-pick="' + esc(l.id) + '"><div class="row-main"><p class="row-title">' + esc(loungeName(l)) + "</p><p class=\"row-sub\">" +
+        html += '<button type="button" class="row" data-pick="' + esc(l.id) + '"><div class="row-main"><p class="row-title">' + esc(pickerLabel(l, true)) + "</p><p class=\"row-sub\">" +
           esc([terminalName(l), locationName(l)].filter(Boolean).join(" · ")) + "</p></div>" +
           classBadge(l.class) + " " + statusBadge(l) + chevron() + "</button>";
       });
@@ -2334,7 +2340,7 @@
       const selected = (state.settings.view || "Timeline") === name;
       return `<button data-do="view" data-arg="${name}" aria-pressed="${selected}" class="${selected?"chosen":""}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${L(name)}</button>`;
     });
-    return `<header><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L24 4L15 25L12 16Z M12 16L24 4"/></svg><span>${esc(brand.name)}<small>${esc(brand.tagline)}</small></span></header>
+    return `<header><svg class="sofa-mark" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V9q0-4 4-4h10q4 0 4 4v2M14 5v7M5 21v2m18-2v2"/><path d="M7 16v-2.5a2.5 2.5 0 0 0-5 0V18q0 3 3 3h18q3 0 3-3v-4.5a2.5 2.5 0 0 0-5 0V16Z"/></svg><span>${esc(brand.name)}<small>${esc(brand.tagline)}</small></span></header>
       <section class="jade journey">
         <div class="journey-scene">
           ${journeySky(all.length ? getLounge(all[0].loungeId)?.airport : null)}
@@ -3507,6 +3513,50 @@
       },
     });
   }
+  function introduceVersion() {
+    const key = "loungely-intro-v2.1";
+    if (localStorage.getItem(key) || !window.HTMLDialogElement) return;
+    const steps = [
+      ["HKG", "tab.visits", copy("Log a lounge visit", "記錄到訪"),
+        copy("Choose a lounge and date. Add a flight, notes or a rating whenever you like.", "選擇貴賓室和日期即可。航班、備註和評分可隨時補上。")],
+      ["LHR", "tab.passport", copy("Collect your stamps", "收集印章"),
+        copy("Your first visit earns a stamp. Open Passport to see which lounges are still on your list.", "首次到訪即可獲得印章。打開貴賓室護照，看看還有哪些貴賓室值得探索。")],
+      ["SIN", "tab.cost", copy("Know your cost per visit", "了解每次到訪成本"),
+        copy("Add your tier, benefit dates and membership costs. Loungely divides the cost across eligible visits.", "加入會籍級別、有效期和會籍成本，Loungely 會按合資格的到訪次數計算平均成本。")],
+      ["HND", "tab.stats", copy("See your year in travel", "回顧你的旅程"),
+        copy("Discover your most visited lounge and create a Lounge Wrapped recap from your visits.", "找出最常到訪的貴賓室，並用你的記錄製作年度貴賓室回顧。")],
+    ];
+    const dialog = document.createElement("dialog");
+    dialog.id = "intro";
+    dialog.setAttribute("aria-labelledby", "intro-title");
+    dialog.innerHTML = `<div class="intro-banner">
+      <strong>${brand.name} · 2.1</strong><button id="intro-skip">${copy("Skip","略過")}</button>
+      <div id="intro-scene"></div></div>
+      <div class="intro-body"><div aria-live="polite" aria-atomic="true" id="intro-copy"></div>
+      <div class="intro-actions"><button id="intro-back">${copy("Back","上一步")}</button>
+      <button class="primary" id="intro-next" autofocus></button></div></div>`;
+    document.body.append(dialog);
+    let index = 0;
+    function showStep() {
+      const [airport, tab, title, body] = steps[index];
+      by("intro-scene").innerHTML = journeySky(airport);
+      by("intro-copy").innerHTML = `<section><strong>${index + 1} / ${steps.length} · ${esc(t(tab))}</strong>
+        <h2 id="intro-title">${esc(title)}</h2><p>${esc(body)}</p></section>`;
+      by("intro-back").hidden = !index;
+      by("intro-next").textContent = index === steps.length - 1 ? copy("Get started","開始使用") : copy("Next","下一步");
+    }
+    by("intro-skip").onclick = () => dialog.close();
+    by("intro-back").onclick = () => { index--; showStep(); if (!index) by("intro-next").focus(); };
+    by("intro-next").onclick = () => {
+      if (index === steps.length - 1) dialog.close();
+      else { index++; showStep(); }
+    };
+    dialog.onclose = () => { dialog.remove(); };
+    showStep();
+    dialog.showModal();
+    // Keep the tour preference separate from visits, backups and the shell cache version.
+    try { localStorage.setItem(key, "seen"); } catch { /* The tour remains dismissible. */ }
+  }
   function init() {
     try {
       load();
@@ -3540,6 +3590,7 @@
       }
     });
     render();
+    introduceVersion();
     if ("serviceWorker" in navigator) {
       // Registration checks for a new worker. An offline launch can keep the active one.
       navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function () {});

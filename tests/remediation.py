@@ -50,6 +50,8 @@ def run(browser, url):
           };
         })()''' % (json.dumps(records), json.dumps(failure)))
         p.goto(url)
+        if p.is_visible("#intro-skip"):
+            p.click("#intro-skip")
         return p
 
     def raw(key=LIVE):
