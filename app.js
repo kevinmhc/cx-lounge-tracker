@@ -6,7 +6,7 @@
   var STORAGE_KEY = "cx-lounge-tracker-v1";
   var APP_ID = "cx-lounge-tracker";
   var CURRENCIES = ["HKD", "USD", "JPY", "CNY", "GBP", "EUR", "CAD", "SGD", "THB", "TWD", "AUD"];
-  var TIERS = ["Green", "Silver", "Gold", "Diamond"];
+  const cathay = window.LOUNGELY_PROGRAMMES?.find(p => p.name === "Cathay");
   var CABINS = ["First", "Business", "Premium Economy", "Economy"];
 
   var I18N = {
@@ -158,7 +158,7 @@
     "app.name": brand.name,
     "tab.visits": "到訪",
     "tab.cost": "成本",
-    "tab.stats": "洞察",
+    "tab.stats": "回顧",
     "tab.settings": "設定",
     "visits.title": "到訪記錄",
     "visits.empty.title": "尚未有到訪記錄",
@@ -206,7 +206,7 @@
     "cost.saved": "已儲存花費",
     "cost.deleted": "已刪除記錄",
     "cost.descPh": "例如 CX580 HKG–NRT",
-    "stats.title": "洞察",
+    "stats.title": "回顧",
     "stats.empty": "先記一筆到訪，再開統計。",
     "stats.visits": "總到訪次數",
     "stats.unique": "到過的貴賓室",
@@ -411,7 +411,7 @@
     "Outside assigned membership. Clear the assignment?": "日期不在所屬會籍有效期內。清除會籍分配嗎？",
     "Choose a membership valid on this date": "請選擇當日有效的會籍",
     "Guests must be a non-negative whole number": "賓客人數必須是非負整數",
-    "Insights": "洞察",
+    "Insights": "回顧",
     "Year": "年份",
     "all": "所有年份",
     "Visit highlights": "到訪摘要",
@@ -670,6 +670,12 @@
     }
     return n;
   }
+  function pickerLabel(l, grouped = false) {
+    const name = stripCornerQuotes(isZh() ? (l.nameZh || l.name) : l.name);
+    const short = l.id === "lhr-business" || l.id === "lhr-first"
+      ? name.replace(/^(Cathay Pacific |國泰航空)/, "") : name;
+    return grouped ? short : l.airport + " • " + short;
+  }
   function roomClassLabel(cls) {
     if (cls === "First") return isZh() ? "頭等" : "First";
     if (cls === "Business") return isZh() ? "商務" : "Business";
@@ -726,7 +732,7 @@
   }
   function tierName(tier) {
     if (!tier) return t("settings.none");
-    if (isZh()) return ({ Green: "綠卡", Silver: "銀卡", Gold: "金卡", Diamond: "鑽石卡" })[tier] || tier;
+    if (isZh()) return ({ Green: "綠卡", Silver: "銀卡", Gold: "金卡", Diamond: "鑽石卡", "Diamond Exec": "鑽石行政卡", "Diamond Plus": "鑽石尊尚卡" })[tier] || tier;
     return tier;
   }
   function setTab(tab) {
@@ -774,6 +780,7 @@
     if (currentTab === "cost") renderCost();
     if (currentTab === "stats") renderStats();
     if (currentTab === "settings") renderSettings();
+    syncTour();
   }
   function visitsSorted(includeFuture=false) {
     return (includeFuture ? state.visits.slice() : Tracker.actual(state.visits)).sort(function (a, b) {
@@ -1049,7 +1056,7 @@
     var fl = parseFlightNo(v.flightNo);
     var body = '<div class="group form-group">' +
       fieldRow(t("visits.lounge"), '<button type="button" class="picker-btn' + (l ? "" : " placeholder") + '" id="pick-lounge-btn">' +
-        esc(l ? loungeName(l) + " · " + l.airport : t("visits.pickLounge")) + "</button>") +
+        esc(l ? pickerLabel(l) : t("visits.pickLounge")) + "</button>") +
       fieldRow(t("visits.date"), '<input type="date" id="visit-date" value="' + esc(v.date) + '" required>') +
       fieldRow(t("visits.flight"), '<div class="flight-input"><input type="text" id="visit-flight-code" value="' + esc(fl.code) + '" maxlength="3" autocapitalize="characters" autocomplete="off" aria-label="' + esc(isZh() ? "航空公司代號" : "Airline code") + '"><input type="text" id="visit-flight-num" value="' + esc(fl.num) + '" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="123" autocomplete="off" aria-label="' + esc(isZh() ? "航班號碼" : "Flight number") + '"></div>') +
       '<details class="optional"><summary>'+L("Notes & ratings")+' '+(state.settings.advanced?(isZh()?" · 進入方式":" · Access"):"")+'</summary>'+
@@ -1069,7 +1076,7 @@
             sheet.dataset.loungeId = id;
             var picked = getLounge(id);
             var btn = sheet.querySelector("#pick-lounge-btn");
-            btn.textContent = picked ? loungeName(picked) + " · " + picked.airport : t("visits.pickLounge");
+            btn.textContent = picked ? pickerLabel(picked) : t("visits.pickLounge");
             btn.classList.toggle("placeholder", !picked);
           });
         });
@@ -1184,13 +1191,13 @@
       return tokens.every(function (tok) { return blob.indexOf(tok) >= 0; });
     });
     var html = '<div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3-3"/></svg><input type="search" id="lounge-q" placeholder="' + esc(t("visits.search")) + '" value="' + esc(query || "") + '"></div>';
-    if(!q&&recent().length)html+='<h3>' + L("Recent & favourites") + '</h3>'+recent().map(l=>'<button class="row" data-pick="'+esc(l.id)+'">'+esc(l.airport+" · "+loungeName(l))+'</button>').join("")
+    if(!q&&recent().length)html+='<h3>' + L("Recent & favourites") + '</h3>'+recent().map(l=>'<button class="row" data-pick="'+esc(l.id)+'">'+esc(pickerLabel(l))+'</button>').join("")
     if (!list.length) html += '<p class="muted">' + esc(t("noMatch")) + "</p>";
     groupByAirport(list).forEach(function (g) {
       var sample = g.lounges[0];
       html += '<div class="airport-label">' + esc(sample.airport + " · " + cityName(sample)) + '</div><div class="group">';
       g.lounges.forEach(function (l) {
-        html += '<button type="button" class="row" data-pick="' + esc(l.id) + '"><div class="row-main"><p class="row-title">' + esc(loungeName(l)) + "</p><p class=\"row-sub\">" +
+        html += '<button type="button" class="row" data-pick="' + esc(l.id) + '"><div class="row-main"><p class="row-title">' + esc(pickerLabel(l, true)) + "</p><p class=\"row-sub\">" +
           esc([terminalName(l), locationName(l)].filter(Boolean).join(" · ")) + "</p></div>" +
           classBadge(l.class) + " " + statusBadge(l) + chevron() + "</button>";
       });
@@ -1644,7 +1651,9 @@
     html += '<div class="section-title">' + esc(t("settings.tier")) + '</div><div class="group">';
     html += '<div class="field"><label class="field-label" for="set-tier">' + esc(t("settings.tier")) + '</label><select id="set-tier">';
     html += '<option value="">' + esc(t("settings.none")) + "</option>";
-    TIERS.forEach(function (tier) {
+    const currentTiers = cathay?.tiers || ["Green", "Silver", "Gold", "Diamond"];
+    currentTiers.forEach(function (tier) {
+      if (cathay?.availableFrom?.[tier] > todayYmd() && s.currentTier !== tier) return;
       html += '<option value="' + tier + '"' + (s.currentTier === tier ? " selected" : "") + ">" + esc(tierName(tier)) + "</option>";
     });
     html += "</select></div></div>";
@@ -2332,7 +2341,7 @@
       const selected = (state.settings.view || "Timeline") === name;
       return `<button data-do="view" data-arg="${name}" aria-pressed="${selected}" class="${selected?"chosen":""}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${L(name)}</button>`;
     });
-    return `<header><svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13L24 4L15 25L12 16Z M12 16L24 4"/></svg><span>${esc(brand.name)}<small>${esc(brand.tagline)}</small></span></header>
+    return `<header><svg class="sofa-mark" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V9q0-4 4-4h10q4 0 4 4v2M14 5v7M5 21v2m18-2v2"/><path d="M7 16v-2.5a2.5 2.5 0 0 0-5 0V18q0 3 3 3h18q3 0 3-3v-4.5a2.5 2.5 0 0 0-5 0V16Z"/></svg><span>${esc(brand.name)}<small>${esc(brand.tagline)}</small></span></header>
       <section class="jade journey">
         <div class="journey-scene">
           ${journeySky(all.length ? getLounge(all[0].loungeId)?.airport : null)}
@@ -2528,15 +2537,49 @@
     });
   }
   function editCycle(c = {}) {
+    const programmes = window.LOUNGELY_PROGRAMMES || [];
+    const advanced = state.settings.advanced;
+    const initial = c.program ? programmes.find(p => p.name === c.program) : cathay;
+    const simpleCathay = !advanced && !!cathay && initial === cathay;
+    const selectedProgramme = initial?.name || "custom";
+    const custom = ["custom", copy("Other / Custom", "其他／自訂")];
+    const choose = ["", copy("Choose…", "請選擇…")];
+    const alliances = [...new Set(programmes.map(p => p.alliance).filter(Boolean))];
+    const programmeOptions = alliance => [
+      choose,
+      ...programmes.filter(p => !alliance || p.alliance === alliance).map(p => [p.name, p.name]),
+      ...(alliance ? [] : [custom]),
+    ];
+    const tierOptions = (programme, saved) => select(
+      "tier-choice", simpleCathay ? copy("Cathay tier", "國泰會籍級別") : "Tier or name",
+      [choose, ...programme.tiers.map(t => [t, programme === cathay ? tierName(t) : t]),
+        ...(!simpleCathay || (saved && !programme.tiers.includes(saved)) ? [custom] : [])],
+      programme.tiers.includes(saved) ? saved : saved ? "custom" : "",
+    );
     openSheet({
       title: L("Membership"),
       body:
-        input("program", "Programme", c.program) +
-        input("tier", "Tier or name", c.tier) +
-        input("from", "Qualification start · optional", c.from, "date") +
-        input("to", "Qualification end · optional", c.to, "date") +
-        input("start", "Valid from", c.start, "date") +
-        input("end", "Expiry", c.end, "date") +
+        (advanced
+          ? select("alliance", copy("Alliance", "航空聯盟"),
+              [["", copy("All alliances", "所有聯盟")], ...alliances], "") +
+            select("programme-choice", "Programme", programmeOptions(""), selectedProgramme)
+          : `<input type="hidden" id="programme-choice" value="${esc(selectedProgramme)}">` +
+            (initial && !simpleCathay ? line("Programme", initial.name) : "")) +
+        input("program", copy("Programme name", "計劃名稱"), initial ? "" : c.program) +
+        '<div id="tier-options"></div>' +
+        input("tier", "Tier or name", initial?.tiers.includes(c.tier) ? "" : c.tier) +
+        `<fieldset class="membership-dates">
+          <legend>${copy("Membership validity", "會籍有效期")}</legend>
+          <p class="hint" id="validity-help">${copy("Only visits during this period can count towards your lounge cost.", "只有在此期間的到訪才可計入每次到訪成本。")}</p>
+          ${input("start", copy("Benefits start", "權益生效日"), c.start, "date")}
+          ${input("end", copy("Last valid day", "最後有效日"), c.end, "date")}
+        </fieldset>
+        <details id="earning-dates" class="membership-dates" ${c.from || c.to ? "open" : ""}>
+          <summary>${copy("When you earned the tier · Optional", "賺取會籍的期間（選填）")}</summary>
+          <p class="hint" id="earning-help">${copy("Enter the period you earned or renewed this tier. For example, you might earn it in 2026 and use it in 2027. These dates don’t affect visit counts.", "填寫賺取或續會的期間。例如，2026 年累積會籍積分，2027 年享用權益。這些日期不影響到訪次數。")}</p>
+          ${input("from", copy("Earning start", "累積開始日"), c.from, "date")}
+          ${input("to", copy("Earning end", "累積結束日"), c.to, "date")}
+        </details>` +
         select(
           "unit",
           "Reporting currency",
@@ -2547,12 +2590,69 @@
         (state.settings.advanced
           ? input("increment", "Incremental acquisition cost", c.increment, "number")
           : ""),
+      onMount() {
+        const picker = by("programme-choice");
+        const drafts = new Map([[picker.value, { text: by("tier").value }]]);
+        let previous;
+        function updateTier() {
+          const customTier = picker.value === "custom" || by("tier-choice")?.value === "custom";
+          by("tier").closest("label").hidden = !customTier;
+        }
+        function updateAvailability() {
+          const programme = programmes.find(p => p.name === picker.value);
+          const start = value("start");
+          for (const option of by("tier-choice")?.options || []) {
+            const since = programme?.availableFrom?.[option.value];
+            option.disabled = !!since && !!start && start < since && !option.selected;
+          }
+        }
+        function updateProgramme() {
+          if (previous !== undefined) {
+            drafts.set(previous, { tier: by("tier-choice")?.value, text: by("tier").value });
+          }
+          previous = picker.value;
+          const programme = programmes.find(p => p.name === previous);
+          const draft = drafts.get(previous);
+          by("program").closest("label").hidden = previous !== "custom";
+          by("tier-options").innerHTML = programme ? tierOptions(programme, programme === initial ? c.tier : "") : "";
+          if (programme) {
+            if (draft?.tier !== undefined) by("tier-choice").value = draft.tier;
+            by("tier-choice").onchange = () => { updateTier(); updateAvailability(); };
+            updateAvailability();
+          }
+          by("tier").value = draft?.text ?? "";
+          updateTier();
+        }
+        by("start").oninput = by("start").onchange = updateAvailability;
+        if (advanced) by("alliance").onchange = () => {
+          const selected = picker.value;
+          const options = programmeOptions(value("alliance"));
+          picker.replaceChildren(...options.map(([key, label]) => new Option(label, key)));
+          picker.value = options.some(([key]) => key === selected) ? selected : "";
+          if (picker.value !== selected) updateProgramme();
+        };
+        for (const [start, end, help] of [["start", "end", "validity-help"], ["from", "to", "earning-help"]]) {
+          for (const id of [start, end]) {
+            by(id).required = start === "start";
+            by(id).setAttribute("aria-describedby", help);
+          }
+          const setMinimum = () => { by(end).min = value(start); };
+          by(start).addEventListener("input", setMinimum);
+          setMinimum();
+        }
+        picker.onchange = updateProgramme;
+        updateProgramme();
+      },
       onSave() {
+        const programme = value("programme-choice");
+        const tier = by("tier-choice")?.value;
         const rec = {
           ...c,
           id: c.id || uid(),
+          program: programme === "custom" ? value("program") : programme,
+          tier: programme === "custom" || tier === "custom" ? value("tier") : tier,
           ...Object.fromEntries(
-            ["program", "tier", "from", "to", "start", "end"].map((k) => [
+            ["from", "to", "start", "end"].map((k) => [
               k,
               value(k),
             ]),
@@ -2560,6 +2660,21 @@
           currency: value("unit"),
           target: number("target"),
         };
+        function dateError(id, message) {
+          if (id === "to") by("earning-dates").open = true;
+          by(id).focus();
+          toast(message);
+          return false;
+        }
+        if (!rec.start) return dateError("start", copy("Enter the first day of benefits.", "請填寫權益生效日。"));
+        if (!rec.end) return dateError("end", copy("Enter the last day of benefits.", "請填寫最後有效日。"));
+        if (rec.end < rec.start) return dateError("end", copy("Validity cannot end before benefits start.", "最後有效日不可早於權益生效日。"));
+        if (rec.from && rec.to && rec.to < rec.from) return dateError("to", copy("Earning cannot end before it starts.", "累積結束日不可早於開始日。"));
+        const since = programmes.find(p => p.name === rec.program)?.availableFrom?.[rec.tier];
+        const unchanged = c.program === rec.program && c.tier === rec.tier && c.start === rec.start;
+        if (since && rec.start < since && !unchanged) {
+          return dateError("start", copy("Diamond Exec benefits start on or after 1 January 2027.", "鑽石行政卡權益最早於 2027 年 1 月 1 日生效。"));
+        }
         if (state.settings.advanced) rec.increment = number("increment");
         if (c.currency && c.currency !== rec.currency) {
           toast(L("Keep the original currency or add a cycle"));
@@ -3071,6 +3186,7 @@
         : "") +
       networks() +
       action("manage", "Manage memberships") +
+      action("tour", copy("Replay tour", "重新觀看導覽")) +
       "<h3>"+L("Backup & restore")+"</h3>" +
       line("Last confirmed export", s.backup?.slice(0, 10)) +
       select("reminder", "Monthly reminder", ["Off", "On"], s.reminder) +
@@ -3118,6 +3234,7 @@
         return openSpendSheet();
       case "assign-costs":return assignPastCosts();
       case "remove-cycle":return removeMembership();
+      case "tour":return introduceVersion(true);
       case "manage":
         return setTab("cost");
       case "new":
@@ -3399,6 +3516,100 @@
       },
     });
   }
+  const introKey = "loungely-tour-v2.1";
+  const tourTabs = ["visits", "passport", "cost", "stats"];
+  function tourTarget() {
+    if (currentTab === "visits") return [
+      '[data-do="log"]',
+      copy("Tap Log a Lounge Visit to try it. Only the lounge and date are required.",
+        "點按記錄到訪試試看。只需選擇貴賓室和日期。"),
+    ];
+    if (currentTab === "passport") return by("view-passport").querySelector(".stamp") ? [
+      ".stamp",
+      copy("Tap a stamp to see the lounge or save it as a favourite. Your first visit fills it in.",
+        "點按印章查看貴賓室或加入最愛。首次到訪後，印章就會上色。"),
+    ] : [
+      "#airport",
+      copy("Try a different airport or collection to find a lounge.", "選擇其他機場或收藏系列，尋找貴賓室。"),
+    ];
+    if (currentTab === "cost") return current() ? [
+      '[data-do="edit"]',
+      copy("Open your membership to review the dates that determine which visits count.",
+        "打開會籍查看有效期，了解哪些到訪會計入成本。"),
+    ] : [
+      '[data-do="new"]',
+      copy("Tap Add membership to see how to set your tier and benefit dates. You can cancel without saving.",
+        "點按新增會籍，看看如何設定級別及有效期。你可以取消而不儲存。"),
+    ];
+    return [".profile-filters .control",
+      copy("Try the year filter to explore your travel habits. Your profile grows with each visit.",
+        "試試選擇年份，探索你的旅遊習慣。每次到訪都會豐富你的旅遊檔案。")];
+  }
+  function endTour() {
+    by("intro")?.remove();
+    by("app").removeAttribute("data-touring");
+    document.querySelector(".tour-target")?.classList.remove("tour-target");
+    document.removeEventListener("keydown", escapeTour);
+  }
+  function escapeTour(event) {
+    if (event.key === "Escape" && !sheetStack.length && !event.target.closest(".sheet")) endTour();
+  }
+  function syncTour() {
+    const guide = by("intro");
+    if (!guide) return;
+    const index = tourTabs.indexOf(currentTab);
+    if (index < 0) return endTour();
+    const [selector, hint] = tourTarget();
+    const target = by("view-" + currentTab).querySelector(selector);
+    if (!target) return endTour();
+    document.querySelector(".tour-target")?.classList.remove("tour-target");
+    target.classList.add("tour-target");
+    const changed = guide.dataset.tab !== currentTab;
+    guide.dataset.tab = currentTab;
+    const label = (index + 1) + " / " + tourTabs.length + " · " + t("tab." + currentTab);
+    if (changed || by("intro-copy").dataset.hint !== hint) {
+      by("intro-copy").dataset.hint = hint;
+      by("intro-copy").innerHTML = `<section><strong>${esc(label)}</strong><p>${esc(hint)}</p></section>`;
+    }
+    by("intro-back").hidden = index === 0;
+    by("intro-next").textContent = index === tourTabs.length - 1
+      ? copy("Finish", "完成") : copy("Next", "下一步");
+    if (changed) requestAnimationFrame(() => {
+      if (!guide.isConnected || !target.isConnected || sheetStack.length) return;
+      const box = target.getBoundingClientRect();
+      const bottom = guide.getBoundingClientRect().top - 16;
+      if (box.bottom > bottom) window.scrollBy(0, box.bottom - bottom);
+    });
+  }
+  function introduceVersion(replay = false) {
+    if (by("intro") || (!replay && localStorage.getItem(introKey))) return;
+    const guide = document.createElement("aside");
+    guide.id = "intro";
+    guide.setAttribute("aria-label", copy("Loungely tour", "Loungely 導覽"));
+    guide.innerHTML = `<div aria-live="polite" aria-atomic="true" id="intro-copy"></div>
+      <div class="intro-actions">
+        <button id="intro-skip">${copy("Skip","略過")}</button>
+        <button id="intro-back">${copy("Back","上一步")}</button>
+        <button id="intro-next">${copy("Next","下一步")}</button>
+      </div>`;
+    const app = by("app");
+    app.append(guide);
+    app.dataset.touring = "";
+    by("intro-skip").onclick = endTour;
+    by("intro-back").onclick = () => {
+      setTab(tourTabs[tourTabs.indexOf(currentTab) - 1]);
+      if (by("intro-back")?.hidden) by("intro-next").focus({preventScroll:true});
+    };
+    by("intro-next").onclick = () => {
+      const next = tourTabs[tourTabs.indexOf(currentTab) + 1];
+      if (!next) endTour();
+      setTab(next || "visits");
+    };
+    document.addEventListener("keydown", escapeTour);
+    if (replay) setTab("visits");
+    else syncTour();
+    try { localStorage.setItem(introKey, "seen"); } catch { /* Still dismissible without storage. */ }
+  }
   function init() {
     try {
       load();
@@ -3432,6 +3643,7 @@
       }
     });
     render();
+    introduceVersion();
     if ("serviceWorker" in navigator) {
       // Registration checks for a new worker. An offline launch can keep the active one.
       navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function () {});

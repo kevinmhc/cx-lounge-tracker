@@ -1215,3 +1215,46 @@ input[type="checkbox"] {
   .journey-reach span+span { padding-left: 8px; }
   .visits-layout .row { padding-inline: 12px; gap: 10px; }
 }
+
+/* Leave room for long programme names on narrow screens. */
+.control:has(#programme-choice) { display: block; color: var(--secondary); }
+#programme-choice { display: block; width: 100%; text-align: left; color: var(--label); min-height: 44px; }
+#tier-choice { min-height: 44px; }
+#alliance { min-height: 44px; }
+.membership-dates { border: 0; padding: 0; margin: 20px 0 12px; min-width: 0; }
+.membership-dates legend { font-size: 17px; font-weight: 650; padding: 0; }
+.membership-dates .hint { margin: 4px 0 12px; }
+.membership-dates .control { margin: 0; border-radius: 0; }
+.membership-dates .control:first-of-type { border-radius: 16px 16px 0 0; }
+.membership-dates .control:last-of-type { border-radius: 0 0 16px 16px; border-top: 1px solid var(--separator); }
+#earning-dates { margin-top: 0; }
+#earning-dates summary { color: var(--green); min-height: 44px; font-size: 15px; }
+
+/* A guide above the tab bar. The real page stays interactive. */
+#app[data-touring] .view { padding-bottom: calc(290px + var(--safe-bottom)); }
+#app[inert] #intro { visibility: hidden; }
+#intro {
+  position: fixed; z-index: 9; bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 12px);
+  left: 0; right: 0; margin: auto; width: min(480px, 100% - 32px);
+  max-height: 44dvh; overflow: auto; padding: 16px 18px 10px;
+  background: #f2d9a7; color: #103f37; border-radius: 16px;
+  box-shadow: 0 6px 22px #001e1938; border: 1px solid #103f3759;
+}
+#intro-copy strong { font-size: 15px; font-weight: 700; }
+#intro-copy p { font-size: 16px; line-height: 1.4; margin: 6px 0 10px; }
+.intro-actions { display: flex; align-items: center; gap: 8px; }
+.intro-actions button { min-width: 48px; font-weight: 600; }
+#intro-skip { margin-right: auto; text-align: left; }
+#intro-next { background: #103f37; color: white; padding: 0 20px; border-radius: 12px; }
+#intro button:focus-visible { outline: 2px solid #103f37; outline-offset: 2px; }
+#app[data-touring] .tour-target {
+  box-shadow: 0 0 0 3px #103f37, 0 0 0 6px #f2d9a7;
+  outline: 2px solid #103f37; outline-offset: 6px;
+}
+#app[data-touring] .tour-target:focus-visible { outline-offset: 8px; outline-color: var(--green); }
+@media (prefers-reduced-motion: no-preference) {
+  #intro-copy section { animation: intro-copy .25s ease-out; }
+  .tour-target { animation: tour-ring .55s ease-out; }
+}
+@keyframes intro-copy { from { opacity: 0; transform: translateY(6px); } }
+@keyframes tour-ring { from { outline-offset: 10px; } }

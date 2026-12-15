@@ -30,6 +30,50 @@ with sync_playwright() as pw:
  p.on("pageerror",lambda e:errors.append(str(e)))
  p.goto(url)
  p.evaluate('navigator.serviceWorker.ready')
+ assert p.is_visible('#intro') and p.locator('.sofa-mark').count()==1
+ p.wait_for_timeout(600)
+ p.screenshot(path='/tmp/tour-start.png')
+ p.click('#intro-next')
+ p.click('#intro-back')
+ before_tour=p.evaluate("localStorage.getItem('cx-lounge-tracker-v2')")
+ for label,tab_id in [('Visits','visits'),('Passport','passport'),('Cost','cost'),('Insights','stats')]:
+  assert label in p.inner_text('#intro-copy')
+  assert p.is_visible('#view-'+tab_id+' .tour-target')
+  if tab_id!='stats':
+   p.click('.tour-target')
+   assert p.is_visible('.sheet') and not p.is_visible('#intro')
+   p.click('[data-sheet-close]')
+   assert p.is_visible('#intro')
+  else:
+   p.select_option('#year','all')
+   assert p.input_value('#year')=='all'
+   p.select_option('#year',index=1)
+  p.click('#intro-next')
+ assert not p.is_visible('#intro') and p.is_visible('#view-visits')
+ assert before_tour==p.evaluate("localStorage.getItem('cx-lounge-tracker-v2')")
+ p.click('.tab[data-tab=settings]')
+ p.click('[data-do=tour]')
+ p.click('.tab[data-tab=passport]')
+ assert 'Passport' in p.inner_text('#intro-copy')
+ p.keyboard.press('Escape')
+ assert not p.is_visible('#intro')
+ p.reload()
+ assert not p.locator('#intro').count()
+ original_state=p.evaluate("localStorage.getItem('cx-lounge-tracker-v2')")
+ p.evaluate('''() => {
+  const k='cx-lounge-tracker-v2',d=JSON.parse(localStorage.getItem(k));
+  d.favorites=['lhr-business','lhr-first','sin-cx','hnd-cx'];
+  localStorage.setItem(k,JSON.stringify(d));
+ }''')
+ p.reload()
+ p.click('[data-do=log]')
+ p.click('#pick-lounge-btn')
+ for key,label in [('lhr-business','LHR • Business Class Lounge'),('lhr-first','LHR • First Class Lounge'),('sin-cx','SIN • Cathay Pacific Lounge'),('hnd-cx','HND • Cathay Pacific Lounge')]:
+  assert p.locator('[data-pick="'+key+'"]').first.inner_text()==label
+ p.fill('#lounge-q','Cathay Pacific Business Class Lounge LHR')
+ p.click('[data-pick=lhr-business]')
+ assert p.inner_text('#pick-lounge-btn')=='LHR • Business Class Lounge'
+ p.evaluate("s=>localStorage.setItem('cx-lounge-tracker-v2',s)",original_state)
  p.reload()
  assert p.title()=='Loungely'
  assert p.locator('meta[name="apple-mobile-web-app-title"]').get_attribute('content')=='Loungely'
@@ -90,7 +134,86 @@ with sync_playwright() as pw:
  assert not errors,errors
  tab('cost')
  act('new')
+ assert not p.is_visible('#alliance') and not p.is_visible('#programme-choice')
+ assert p.is_visible('#tier-choice') and p.input_value('#tier-choice')==''
+ assert 'Cathay tier' in p.inner_text('.sheet')
+ assert p.locator('#tier-choice option').count()==7
+ click('[data-sheet-close]')
+ tab('settings')
+ p.select_option('#mode','Advanced')
+ tab('cost')
+ act('new')
+ assert p.input_value('#programme-choice')=='Cathay'
+ assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Green','Silver','Gold','Diamond','Diamond Exec','Diamond Plus']
+ assert not p.locator('#cathay-tier-note').count()
+ assert not p.is_visible('#from') and p.is_visible('#start')
+ assert p.input_value('#alliance')==''
+ p.select_option('#alliance','oneworld')
+ assert p.input_value('#programme-choice')=='Cathay'
+ assert p.locator('#programme-choice option').all_text_contents()[1:]==['Cathay','Qatar Airways Privilege Club']
+ for alliance,name in [('Star Alliance','Singapore Airlines KrisFlyer'),('SkyTeam','Delta SkyMiles')]:
+  p.select_option('#alliance',alliance)
+  assert p.input_value('#programme-choice')=='' and not p.is_visible('#tier-choice')
+  assert p.locator('#programme-choice option').all_text_contents()[1:]==[name]
+  p.select_option('#programme-choice',name)
+  assert p.is_visible('#tier-choice')
+ p.select_option('#alliance','')
+ p.select_option('#programme-choice','Cathay')
+ exec_option=p.locator('#tier-choice option[value="Diamond Exec"]')
+ p.fill('#start','2026-12-31')
+ assert exec_option.evaluate("option=>option.disabled"),exec_option.evaluate("option=>option.outerHTML")
+ p.fill('#start','2027-01-01')
+ assert not exec_option.evaluate("option=>option.disabled")
+ p.select_option('#tier-choice','Diamond Exec')
+ p.fill('#start','2026-12-31')
+ p.fill('#end','2027-12-31')
+ save()
+ assert p.is_visible('#tier-choice') and p.input_value('#tier-choice')=='Diamond Exec'
+ p.fill('#start','2027-01-01')
+ p.select_option('#tier-choice','Diamond')
+ p.select_option('#programme-choice','Qatar Airways Privilege Club')
+ assert p.locator('#cathay-tier-note').count()==0
+ assert p.input_value('#tier-choice')==''
+ assert p.locator('#tier-choice option').all_text_contents()[1:-1]==['Burgundy','Silver','Gold','Platinum']
+ p.select_option('#tier-choice','custom')
+ p.fill('#tier','Personal tier')
+ p.select_option('#programme-choice','Cathay')
+ assert p.input_value('#tier-choice')=='Diamond'
+ p.select_option('#programme-choice','custom')
+ assert p.input_value('#tier')==''
+ p.fill('#program','Test')
+ p.fill('#tier','Sample')
+ p.fill('#start','2027-01-01')
+ p.fill('#end','2026-12-31')
+ save()
+ assert p.evaluate("document.activeElement.id")=='end'
+ p.fill('#end','2027-12-31')
+ click('#earning-dates summary')
+ p.fill('#from','2026-01-01')
+ p.fill('#to','2025-12-31')
+ save()
+ assert p.evaluate("document.activeElement.id")=='to'
+ p.fill('#to','2026-12-31')
  for k,v in dict(program="Test",tier="Sample",start="2024-01-01",end="2030-12-31",target="250").items():p.fill('#'+k,v)
+ save()
+ act('edit')
+ assert p.is_visible('#from') and p.input_value('#to')=='2026-12-31'
+ assert p.input_value('#program')=='Test' and p.input_value('#tier')=='Sample'
+ p.select_option('#programme-choice','Cathay')
+ p.select_option('#tier-choice','Silver')
+ save()
+ act('edit')
+ assert p.input_value('#programme-choice')=='Cathay' and p.input_value('#tier-choice')=='Silver'
+ p.select_option('#programme-choice','custom')
+ p.fill('#program','Test')
+ p.fill('#tier','Sample')
+ save()
+ tab('settings')
+ p.select_option('#mode','Essential')
+ tab('cost')
+ act('edit')
+ assert p.input_value('#program')=='Test' and p.input_value('#tier')=='Sample'
+ assert not p.is_visible('#alliance')
  save()
  act('addCost')
  p.fill('#spend-desc','Test')
@@ -219,6 +342,24 @@ with sync_playwright() as pw:
  tab('settings')
  click('[data-set-lang="zh-Hant"]')
  check_brand('#view-settings')
+ p.evaluate("localStorage.removeItem('loungely-tour-v2.1')")
+ p.reload()
+ assert '到訪' in p.inner_text('#intro-copy')
+ assert p.locator('#intro-copy section').evaluate('el=>getComputedStyle(el).animationName')=='none'
+ tab('stats')
+ assert p.inner_text('#intro-copy strong')=='4 / 4 · 回顧'
+ assert p.inner_text('#view-stats h1')=='回顧'
+ p.click('#intro-skip')
+ p.reload()
+ assert not p.locator('#intro').count()
+ tab("cost")
+ act("new")
+ assert not p.is_visible("#alliance")
+ assert "會籍有效期" in p.inner_text(".sheet")
+ assert "國泰會籍級別" in p.inner_text(".sheet")
+ assert p.locator("#tier-choice option").all_text_contents()[1:]==["綠卡","銀卡","金卡","鑽石卡","鑽石行政卡","鑽石尊尚卡"]
+ click("[data-sheet-close]")
+ tab("settings")
  assert p.title()=='Loungely'
  for w in [320,375,390,430,768,1280]:
   p.set_viewport_size({'width':w,'height':812})
@@ -314,7 +455,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"37"','"38"'))
+ worker.write_text(worker.read_text().replace('"45"','"46"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -323,7 +464,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v38')&&!keys.includes('cx-lounge-tracker-v37'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v46')&&!keys.includes('cx-lounge-tracker-v45'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'

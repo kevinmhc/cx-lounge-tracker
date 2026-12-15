@@ -152,3 +152,47 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Keep the existing URL, PWA scope and start URL, icons, storage keys, backup IDs and schemas. Ignore a late PNG callback after the Wrapped preview closes.
 - Both Node suites and Chromium and WebKit browser suites passed after correcting About casing and the Wrapped callback. Run `python tests/brand_upgrade.py` with Playwright and Git history to repeat the local upgrade test. Both engines passed upgrades from production source fb6a82d and UAT 22ca7be to v37, including offline reopen, unchanged previous storage and retained synthetic visits, costs, preferences and custom lounge.
 - The first UAT simulation showed stale branding when started before the old worker controlled the page. The installed-app test now verifies control before updating. Physical Home Screen label refresh is OS-dependent and unverified. No production release.
+
+### Membership programmes · v2.1 draft · shell v38
+
+- Offer Cathay and Qatar Airways Privilege Club with programme-specific tiers and custom alternatives. Official links and review dates live in programmes.js, cached for offline use. British Airways and Qantas remain pending source verification.
+- Retain existing text fields in storage and backups. Switching programmes keeps separate drafts in the open form. No entitlement logic, automatic reassignment or calculation changes.
+- Both Node suites passed. Chromium and WebKit passed browser.py, remediation.py and brand_upgrade.py including offline upgrades from fb6a82d, 22ca7be and production 26a2350. One local server request disconnected during WebKit reload, with all upgrade assertions passing. Physical iPhone UAT and independent QA pending.
+
+### Cathay status changes · v2.1 draft · shell v39
+
+- Use Cathay’s official English and Traditional Chinese 2027 lists. Add Diamond Exec from 1 January 2027 and identify Diamond Plus as invitation only. Use Valid from for membership setup and the local date for Current tier. Preserve prior records and calculations.
+- Node, Chromium and WebKit passed, including the December/January boundary, bilingual labels, backups and six offline upgrade scenarios. Physical iPhone verification pending.
+
+### Alliance filter and membership dates · v2.1 draft · shell v40
+
+- Filter local suggestions by oneworld, Star Alliance or SkyTeam. Include Singapore Airlines KrisFlyer and Delta SkyMiles with official sources. Keep custom entries under All alliances.
+- Separate required benefit dates from optional earning dates, show existing earning dates, explain their effect and focus the field needing correction. Remove the standing Diamond Exec note. Keep the effective date check and existing calculations.
+- Both Node suites, Chromium and WebKit browser and remediation suites, and six simulated offline upgrades passed. Verified WebKit form width at 320, 375, 390 and 430 px and saved a synthetic membership without earning dates. Physical iPhone UAT pending.
+
+### Cathay-first setup · v2.1 draft · shell v41
+
+- New Essential memberships open at Cathay tier with no status assumed. Advanced Mode retains the alliance filter, programme catalogue and custom setup. Existing non-Cathay memberships remain editable. Passport, stored data and calculations are unchanged.
+- Both Node suites, browser and remediation checks in Chromium and WebKit, and six offline upgrade simulations passed. Checked the Essential form at 320, 375, 390 and 430 px in WebKit. Physical iPhone UAT pending.
+
+### First visit to v2.1 · draft · shell v42
+
+- Introduce four tabs with animated skyline scenes, English and Traditional Chinese text, Back, Next and Skip. Respect reduced motion. The one-time flag is local and separate from records and backups.
+- Replace the header arrow with an outline sofa. Shorten Heathrow picker labels and avoid repeated airport codes in recent, grouped and selected lounge labels. Preserve full search names and saved data.
+- Both Node suites and Chromium and WebKit browser and remediation tests passed. All six offline upgrade simulations passed despite a test-server disconnect during reload. Physical iPhone UAT pending.
+
+### Interactive introduction · v2.1 draft · shell v43
+
+- Replace the banner tour with a guide on the actual four tabs. Let users try Quick Log, open a stamp, inspect or add a membership and filter Insights. Pause for sheets, follow tab changes, and offer Replay tour in Settings.
+- Show the interactive version once even if the earlier banner was seen. No synthetic records are written by the tour. Normal save actions remain live.
+- Node, Chromium and WebKit browser and remediation checks passed, including opening and cancelling real forms, unchanged records, replay, Skip and reduced motion. Six offline upgrade simulations passed. Verified all four targets clear the guide at 320, 375, 390 and 430 px in WebKit using the UAT fixture. Physical iPhone review pending.
+
+### Guided tour contrast · v2.1 draft · shell v44
+
+- Use a champagne panel, deep jade text and Next button, and a two-tone ring around each highlighted control. No interaction or data changes.
+- Node and both browser suites passed. Checked all four steps in light and dark WebKit at 320, 375, 390 and 430 px. A concurrent Chromium upgrade from 22ca7be failed its page-title assertion. All six Chromium and WebKit upgrades passed on an isolated rerun. Physical iPhone UAT pending.
+
+### Traditional Chinese navigation · v2.1 draft · shell v45
+
+- Use 回顧 for the Insights tab, page heading and guided tour. Keep English labels unchanged.
+- Node, Chromium and WebKit browser and Insights tests passed, including light and dark layouts at six widths.

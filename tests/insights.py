@@ -104,7 +104,7 @@ def run(browser, url):
             page.reload()
             page.click('.tab[data-tab=stats]')
             assert page.inner_text('.tab[data-tab=cost]') == ('Cost' if language=='en' else '成本')
-            assert page.inner_text('.tab[data-tab=stats]') == ('Insights' if language=='en' else '洞察')
+            assert page.inner_text('.tab[data-tab=stats]') == ('Insights' if language=='en' else '回顧')
             assert page.locator('html').get_attribute('data-theme') == theme.lower()
             page.locator('.profile details').evaluate_all('els=>els.forEach(el=>el.open=true)')
             names = page.locator('.lounge-ranking .bar-name').all_text_contents()
