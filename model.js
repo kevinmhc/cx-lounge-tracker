@@ -45,6 +45,9 @@ const Tracker = (() => {
       (s.backup == null ||
         (typeof s.backup === "string" &&
           Number.isFinite(Date.parse(s.backup)))) &&
+        (s.nickname == null || typeof s.nickname === "string") &&
+        (s.welcome == null || typeof s.welcome === "boolean") &&
+        (s.daily == null || typeof s.daily === "boolean") &&
         (s.advanced == null || typeof s.advanced === "boolean") &&
         (!s.method || methods.includes(s.method)) &&
         Object.values(s).every(

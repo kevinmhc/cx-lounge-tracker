@@ -59,3 +59,18 @@ Release blocker: preserve all keys, preferences, records and backups. Determinis
 ## 15–17 Acceptance and release
 Automate synthetic migration, import/export, invalid input, repeat migration, mode preservation and baseline checks. HKD 12000 / 28 gives 428.57, next 413.79, target 250 requires 48 (+20), forecast +18 gives 46 and 260.87. Cover zero, missing, invalid, FX, overlap and attribution. Check unique, closed, custom and unknown collections. Test 320/375/390/430, tablet and desktop for overflow, charts, touch, focus, dark contrast, safe areas, rapid entry, empty/edit/delete, PNG and motion. Exercise offline persistence, update and migration. Use WebKit or iPhone where available.
 Codex commits implementation, docs, tests, fixtures, rendered previews where possible and PR with executed results, limitations and rollback. Draft if incomplete. Return URL and outstanding issues. Independent ChatGPT product/design/code QA then Kevin device UAT and explicit approval before merge, release or deployment.
+
+## Loungely v2.2 · Personal messages and faster check-in
+
+Visits greets the traveller by local time. The name is optional and excluded from Wrapped. Let users hide the greeting. Use only actual visits for recent activity, milestone messages and Hong Kong collection progress. Keep counts, costs and existing membership logic unchanged.
+
+Smart Check-in is off by default. In Settings, enable it and save to generate a browser-specific URL. In iPhone Shortcuts, create a Wi-Fi automation for joining “Cathay Pacific Lounge” and open the copied URL. Test the link first. A different Safari or Home Screen storage context must refuse the link. Disable Smart Check-in to invalidate it. The app cannot detect Wi-Fi itself, install automations or guarantee background launches.
+
+Airport detection requires separate opt-in and browser permission. Match a single airport within 6 km including reported uncertainty, rejecting accuracy worse than 2 km. Use rounded coordinates from [OurAirports](https://ourairports.com/data/) for 12 airports. Keep coordinates in memory only. Offer manual selection for Shekou, denied permission and ambiguous fixes. Suggest only open lounges, prioritise recent visits and favourites, and retain full manual search. A single match opens a review form dated today. Never save on arrival. Confirm repeat same-day entries. Limit automatic prompts to one every 30 minutes by default (off, 15, 30 or 60 minutes). Always allow manual check-in. The test picker cannot save visits.
+
+Keep schema v2, storage keys and backup identifiers. Device links, prompt times and local snapshots stay outside exports. JSON exports include a SHA-256 checksum over the serialised data to detect accidental edits. Check structure and any supplied checksum before restore. Verification alone makes no changes. Legacy files without checksums remain supported. Offer Files sharing when available and download otherwise. CSV is a spreadsheet export of visits only.
+
+Daily snapshots are optional. Keep up to three days of pre-edit state in IndexedDB, independently of the existing pre-restore copy. Allow preview, merge or replace, and explicit deletion. On startup failure allow snapshot download without loading live data. Clearing site storage can remove all copies. Keep external JSON backups.
+
+### Acceptance
+Run node --test, then tests/browser.py, tests/remediation.py, tests/insights.py and tests/companion.py in Chromium and with BROWSER=webkit. Run tests/brand_upgrade.py with Git history available. Verify on a physical iPhone that the link opens the intended storage context, joining Wi-Fi triggers Shortcuts, location denial works, and Files export can be verified before release.

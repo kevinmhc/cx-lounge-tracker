@@ -196,3 +196,10 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Use 回顧 for the Insights tab, page heading and guided tour. Keep English labels unchanged.
 - Node, Chromium and WebKit browser and Insights tests passed, including light and dark layouts at six widths.
+
+### Loungely v2.2 · draft · shell v46
+
+- Added local greetings, optional nickname and visit-based messages in English and Traditional Chinese.
+- Added opt-in Smart Check-in, iPhone Shortcuts setup, optional airport detection, a practice mode, quick lounge selection and repeat prompt controls. All visits still require confirmation.
+- Added optional three-day snapshot history, snapshot recovery downloads, JSON integrity checks, file sharing and visits CSV export. Preserved v2 records and v1 import support.
+- Added synthetic companion tests and the v2.1 release to offline upgrade coverage. Physical iPhone Shortcuts, live positioning and Files sharing await Founder UAT.
