@@ -444,7 +444,7 @@
     "Monthly reminder": "每月提醒",
     "Off": "關閉",
     "On": "開啟",
-    "Preferences · v2.0": "偏好設定 · v2.0",
+    "Preferences · v2.2": "偏好設定 · v2.2",
     "Did the backup finish downloading?": "備份已完成下載嗎？",
     "Replace all data and settings? Visits / custom lounges / costs / memberships": "取代所有資料及設定嗎？到訪／自訂貴賓室／成本／會籍"
   };
@@ -528,6 +528,7 @@
       }
       throw error;
     }
+    if (snapshot && candidate.settings.daily === true && raw!==snapshot) captureHistory(snapshot);
     snapshot = raw;
     state = candidate;
   }
@@ -1050,8 +1051,8 @@
   function fieldRow(label, control) {
     return '<div class="field"><span class="field-label">' + esc(label) + "</span>" + control + "</div>";
   }
-  function openVisitSheet(existing) {
-    var v = existing || { id: "", loungeId: recent()[0]?.id||"", date: (state.settings.view==="Calendar"&&selectedYmd) || todayYmd(), flightNo: "", cabin: "", notes: "" };
+  function openVisitSheet(existing, smartId) {
+    var v = existing || { id: "", loungeId: smartId ?? recent()[0]?.id ?? "", date: smartId===undefined && state.settings.view==="Calendar" && selectedYmd || todayYmd(), flightNo: "", cabin: "", notes: "" };
     var l = getLounge(v.loungeId);
     var fl = parseFlightNo(v.flightNo);
     var body = '<div class="group form-group">' +
@@ -1114,6 +1115,8 @@
         var loungeId = sheet.dataset.loungeId || "";
         var date = sheet.querySelector("#visit-date").value;
         if (!loungeId || !date) { toast(t("common.required")); return false; }
+        if (smartId!==undefined && state.visits.some(row=>row.date===date && row.loungeId===loungeId)
+            && !confirm(copy("You’ve logged this lounge on this date. Add another visit?","當日已有此貴賓室的記錄。要再新增一次嗎？"))) return false;
         if(date>todayYmd()&&(!existing||date!==v.date)&&!confirm(copy("Save a future visit? It will be excluded from actuals until its date.","儲存未來到訪嗎？到訪日期前不會計入實際次數。")))return false;
         var rec = {
           ...v,...visitValues(sheet,v),id: v.id || uid(),
@@ -1637,7 +1640,7 @@
     html+=preferences()+'<div class="group">'
     html += '<button type="button" class="row" data-action="export"><div class="row-main"><p class="row-title">' + esc(t("settings.export")) + "</p></div>" + chevron() + "</button>";
     html += '<button type="button" class="row" data-action="import"><div class="row-main"><p class="row-title">' + esc(t("settings.import")) + "</p></div>" + chevron() + "</button>";
-    html+='</div><h3>' + L("Preferences · v2.0") + '</h3>'
+    html+='</div><h3>' + L("Preferences · v2.2") + '</h3>'
     html += '<div class="section-title">' + esc(t("settings.language")) + '</div><div class="group">';
     html += settingRow("lang", "en", t("settings.lang.en"), s.lang === "en");
     html += settingRow("lang", "zh-Hant", t("settings.lang.zh"), s.lang === "zh-Hant");
@@ -1699,39 +1702,114 @@
     return '<button type="button" class="row" data-set-' + kind + '="' + esc(value) + '"><div class="row-main"><p class="row-title">' + esc(label) + "</p></div>" +
       (on ? '<span class="badge badge-business">✓</span>' : "") + "</button>";
   }
-  function exportJson() {
-    var payload = {
-      app: APP_ID,
-      exportedAt: nowIso(),
-      data: state
-    };
-    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "cx-lounge-tracker-backup.json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    if (confirm(L("Did the backup finish downloading?"))) {
-      state.settings.backup=nowIso();
-      if (!save()) return false;
-      render();
-      toast(t("settings.exported"));
+  async function exportJson(share=false) {
+    const raw=snapshot;
+    try {
+      const data=JSON.parse(raw);
+      migrate(data);
+      const payload={app:APP_ID,exportedAt:nowIso(),data,sha256:await Companion.checksum(data)};
+      const file=new File([JSON.stringify(payload,null,2)],"cx-lounge-tracker-backup.json",{type:"application/json"});
+      if (share && navigator.canShare?.({files:[file]})) {
+        await navigator.share({files:[file],title:"Loungely"});
+      } else {
+        const url=URL.createObjectURL(file);
+        download(url,file.name);
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      }
+      if (raw===snapshot && confirm(copy("Did you save the backup file?","你已儲存備份檔案嗎？"))) {
+        if (save({...state,settings:{...state.settings,backup:nowIso()}})) { render(); toast(t("settings.exported")); }
+      }
+    } catch(error) {
+      if (error.name!=="AbortError") toast(copy("Could not create the backup. Try Export current raw data.","無法建立備份。請嘗試匯出目前原始資料。"));
     }
   }
-  function importJsonFile(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onerror = () => toast(t("settings.importBad"));
-    reader.onload = () => {
-      try {
-        previewRestore(migrate(JSON.parse(reader.result)));
-      } catch {
-        toast(t("settings.importBad"));
+  function visitsCsv() {
+    const header=["Date","Airport","Lounge","Flight","Cabin","Overall","Food","Ambience","Shower","Notes"];
+    const rows=visitsSorted(true).map(v=>{
+      const lounge=getLounge(v.loungeId);
+      return [v.date,lounge?.airport,lounge?.name||v.loungeId,v.flightNo,v.cabin,v.overall,v.food,v.ambience,v.shower,v.notes];
+    });
+    const url=URL.createObjectURL(new Blob([Companion.csv([header,...rows])],{type:"text/csv;charset=utf-8"}));
+    download(url,"loungely-visits.csv");
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  async function captureHistory(raw) {
+    try {
+      const day=todayYmd(),data=JSON.parse(raw);
+      migrate(data);
+      await Companion.history("capture",{day,data,sha256:await Companion.checksum(data)});
+    } catch {
+      toast(copy("Daily copy unavailable. Export a JSON backup.","未能建立每日副本，請匯出 JSON 備份。"));
+    }
+  }
+  async function recoverySnapshots(root) {
+    try {
+      for (const row of await Companion.history("list")) {
+        const button=document.createElement("button");
+        button.className="soft";
+        button.textContent=copy("Download snapshot · ","下載快照 · ")+row.day;
+        button.onclick=()=>{
+          const payload={app:APP_ID,data:row.data,sha256:row.sha256};
+          const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:"application/json"}));
+          download(url,"loungely-snapshot-"+row.day+".json");
+          setTimeout(()=>URL.revokeObjectURL(url),30000);
+        };
+        root.append(button);
       }
-    };
-    reader.readAsText(file);
+    } catch { /* Raw exports remain available independently. */ }
+  }
+  function historySettings() {
+    const title=copy("Local snapshots","本機快照");
+    openSheet({
+      title,body:select("daily-on",copy("Daily snapshots","每日快照"),["Off","On"],state.settings.daily?"On":"Off")+
+        '<p class="hint">'+copy("Keep the last three days with changes, before the first edit each day. Copies stay in this browser and can be lost if its data is cleared. Save a separate JSON backup to Files.","保留最近三個有更改日子的首次編輯前副本。清除瀏覽器資料亦會移除快照，請另存 JSON 備份到「檔案」。")+'</p>'+
+        '<div id="history-items" role="status"></div>',
+      async onMount(sheet) {
+        const root=by("history-items");
+        try {
+          const rows=await Companion.history("list");
+          if (!sheet.isConnected) return;
+          if (!rows.length) {root.textContent=copy("No snapshots yet.","暫時沒有快照。");return;}
+          for (const row of rows) {
+            const btn=document.createElement("button");
+            btn.className="soft";
+            btn.textContent=copy("Preview ","預覽 ")+row.day;
+            btn.onclick=async()=>{
+              try {
+                if (row.sha256!==await Companion.checksum(row.data)) throw Error();
+                const data=migrate(row.data);
+                if (sheet.isConnected) { closeSheet();previewRestore(data); }
+              } catch {toast(copy("Snapshot failed validation.","快照未能通過驗證。"));}
+            };
+            root.append(btn);
+          }
+          const clear=document.createElement("button");
+          clear.className="soft";
+          clear.textContent=copy("Delete local snapshots","刪除本機快照");
+          clear.onclick=async()=>{
+            if (!confirm(copy("Delete all local snapshots?","要刪除所有本機快照嗎？"))) return;
+            try {await Companion.history("clear"); root.replaceChildren();}
+            catch {toast(copy("Could not delete snapshots.","無法刪除快照。"));}
+          };
+          root.append(clear);
+        } catch {root.textContent=copy("Snapshots unavailable in this browser.","此瀏覽器未能使用快照。");}
+      },
+      onSave(){ return save({...state,settings:{...state.settings,daily:value("daily-on")==="On"}}); }
+    });
+  }
+  async function readBackup(file,verifyOnly=false) {
+    if (!file) return;
+    try {
+      const payload=JSON.parse(await file.text());
+      const data=migrate(payload);
+      const checked=Object.hasOwn(payload,"sha256");
+      if (checked && payload.sha256!==await Companion.checksum(payload.data)) throw Error();
+      if (!verifyOnly) return previewRestore(data);
+      openSheet({title:copy("Backup check","備份驗證"),hideSave:true,body:
+        panel(checked?copy("Structure and checksum verified.","資料結構及校驗碼正確。"):copy("Valid structure. This file has no checksum.","結構正確。此檔案沒有校驗碼。"))+
+        line("Visits",data.visits.length)+line("Membership",data.cycles.length)+
+        line(copy("Cost entries","成本記錄"),data.spends.length)});
+    } catch { toast(t("settings.importBad")); }
   }
   function previewRestore(incoming) {
     const initial = snapshot;
@@ -1901,6 +1979,8 @@
     state.settings.lang = langKeep;
     state.settings.currency = curKeep;
     if (!save()) return false;
+    localStorage.removeItem(smartKey);
+    localStorage.removeItem(promptKey);
     resetSelection();
     render();
     toast(t("settings.cleared"));
@@ -2326,6 +2406,174 @@
       <path stroke="#b2d4ba" opacity=".48" d="M53 126h50m7 0h26m21 0h60m-145 6h28m30 2h66m-103 5h52"/>
     </svg>`;
   }
+  const smartKey = "loungely-smart-device";
+  const promptKey = "loungely-smart-last-prompt";
+  const smartLabel = () => copy("Smart Check-in", "智能到訪");
+  function smartPreferences() {
+    try {
+      const s = JSON.parse(localStorage.getItem(smartKey));
+      if (s && typeof s.id==="string" && /^id_[a-z0-9_]+$/.test(s.id) &&
+          typeof s.gps==="boolean" && [0,15,30,60].includes(s.minutes)) return s;
+    } catch { /* A missing or unreadable device preference leaves automation off. */ }
+    return null;
+  }
+  function welcome(all) {
+    if (state.settings.welcome === false) return "";
+    const hour = new Date().getHours();
+    const greeting = hour<12 ? copy("Good morning","早晨") : hour<18 ? copy("Good afternoon","午安") : copy("Good evening","晚上好");
+    const name = state.settings.nickname?.trim();
+    const title = greeting + (name ? copy(", ","，")+name : "");
+    const last = all[0];
+    let message = copy("Your first lounge stamp awaits.", "第一枚貴賓室印章等緊你。");
+    if (last) {
+      const days = (Date.parse(todayYmd())-Date.parse(last.date))/86400000;
+      const lounge = getLounge(last.loungeId);
+      const visited = new Set(all.map(v=>v.loungeId));
+      const local = presets().filter(l=>l.airport==="HKG" && l.status==="open");
+      const remaining = local.filter(l=>!visited.has(l.id));
+      if (!days && [5,10,25,50,100].includes(all.length))
+        message = copy(`You reached ${all.length} lounge visits today.`,`今日累計到訪達 ${all.length} 次！`);
+      else if (remaining.length===1 && local.length>1 && !state.settings.network?.startsWith("Personal"))
+        message = copy("One more lounge to complete the active Hong Kong collection.", "再到訪一間，就可集齊香港現有的國泰貴賓室。");
+      else {
+        const when = days===0 ? copy("Today","今日") : days===1 ? copy("Yesterday","昨日") : copy(`${days} days ago`,`${days} 日前`);
+        message = copy("Last visit · ","上次到訪 · ")+when+(lounge?" · "+rankingLabel(lounge):"");
+      }
+    }
+    return `<div class="welcome"><b>${esc(title)}</b><span>${esc(message)}</span></div>`;
+  }
+  function personalSettings() {
+    const s = state.settings;
+    openSheet({
+      title:copy("Personal greeting","個人問候"),
+      body:select("welcome-on",copy("Show greeting","顯示問候"),["On","Off"],s.welcome===false?"Off":"On")+
+        input("nickname",copy("Name · optional","稱呼（選填）"),s.nickname)+
+        '<p class="hint">'+copy("Based on visits on this device. Your name stays out of Wrapped.","根據此裝置的到訪記錄顯示。年度回顧不會顯示你的稱呼。")+'</p>',
+      onMount(){ by("nickname").maxLength=32; },
+      onSave(){
+        return save({...state,settings:{...s,welcome:value("welcome-on")==="On",nickname:value("nickname")}});
+      }
+    });
+  }
+  function smartSettings() {
+    const prefs = smartPreferences();
+    const link = new URL("./",location.href);
+    link.hash = "check-in="+(prefs?.id || "");
+    const title=smartLabel();
+    openSheet({
+      title,
+      body:select("smart-enabled",copy("On this device","此裝置"),["Off","On"],prefs?"On":"Off")+
+        select("smart-gps",copy("Detect airport","定位機場"),["Off","On"],prefs?.gps?"On":"Off")+
+        select("smart-minutes",copy("Repeat prompts","重複提示"),[0,15,30,60].map(n=>[String(n),n?copy(n+" min",n+" 分鐘"):L("Off")]),String(prefs?.minutes??30))+
+        '<p class="hint">'+copy("Wi-Fi triggers the iPhone shortcut. Optional location is used only while checking in. Loungely never stores coordinates. The interval limits in-app prompts, not iOS launches.","由 iPhone 捷徑偵測 Wi-Fi。定位只用於當次配對，Loungely 不會儲存座標。間隔只限制 App 內提示，無法阻止 iOS 開啟連結。")+'</p>'+
+        (prefs ? `<h3>${copy("Set up Apple Shortcuts","設定 Apple 捷徑")}</h3>
+          <ol class="setup-steps">
+          <li>${copy("Copy this device’s link and open it once in Safari to check your records.","複製此裝置的連結，先在 Safari 開啟一次，核對你的記錄。")}</li>
+          <li>${copy("In Shortcuts → Automation → + → Wi-Fi, choose Cathay Pacific Lounge when joining. Select Run Immediately if available.","在「捷徑」→「自動化」→「＋」→ Wi-Fi，選擇加入 Cathay Pacific Lounge 時執行。如有「立即執行」，請選取。")}</li>
+          <li>${copy("Add the Open URLs action and paste this link. You may need to unlock your phone. Confirm the lounge before saving.","加入「打開 URL」動作並貼上連結。可能需要解鎖手機。確認貴賓室後才儲存。")}</li></ol>
+          <input id="smart-link" readonly aria-label="URL" value="${esc(link.href)}">
+          <button class="soft" id="copy-smart">${copy("Copy shortcut link","複製捷徑連結")}</button>
+          <p class="hint">${copy("If Safari and the Home Screen app use separate storage, use the shortcut as a reminder and check in from your usual app.","如 Safari 和主畫面 App 的資料分開，請用捷徑作提示，並在平時使用的 App 內記錄。")}</p>` :
+          '<p class="hint">'+copy("Turn on and save to get your shortcut link. You can test the picker without enabling automation.","開啟並儲存後便可取得捷徑連結。你亦可在啟用前測試。")+'</p>')+
+        '<button class="soft" id="test-smart">'+copy("Test without saving","測試（不儲存）")+'</button>',
+      onMount(){
+        if (prefs) by("copy-smart").onclick=async()=>{
+          const field=by("smart-link");
+          field.select();
+          try { await navigator.clipboard.writeText(field.value); toast(copy("Link copied","已複製連結")); }
+          catch { field.focus();field.select();toast(copy("Copy the selected link","請複製已選取的連結")); }
+        };
+        by("test-smart").onclick=()=>smartPicker(value("smart-gps")==="On",true);
+      },
+      onSave(){
+        const enabled=value("smart-enabled")==="On";
+        try {
+          if (enabled) localStorage.setItem(smartKey,JSON.stringify({
+            id:prefs?.id || uid(),gps:value("smart-gps")==="On",minutes:Number(value("smart-minutes"))
+          }));
+          else { localStorage.removeItem(smartKey); localStorage.removeItem(promptKey); }
+        } catch { toast(copy("Unable to save device settings","無法儲存裝置設定"));return false; }
+        if (enabled && !prefs) setTimeout(smartSettings,0);
+        return true;
+      }
+    });
+  }
+  function smartPicker(gps, test=false) {
+    const active = presets().filter(l=>l.status==="open");
+    const codes = [...new Set(active.map(l=>l.airport))].sort();
+    const options = codes.map(code=>[code,code+" · "+cityName(active.find(l=>l.airport===code))]);
+    openSheet({
+      title: test ? copy("Check-in test","到訪測試") : smartLabel(),hideSave:true,
+      body:select("smart-airport","Airport",[["",copy("Choose airport","選擇機場")],...options],"")+
+        '<p class="hint" id="smart-status" role="status"></p><div id="smart-choices"></div>'+
+        (test?"":'<button class="soft" id="smart-manual">'+copy("Search all lounges","搜尋所有貴賓室")+'</button>'),
+      onMount(sheet){
+        const field=by("smart-airport"), status=by("smart-status"), list=by("smart-choices");
+        let manual=false;
+        function show(code, message) {
+          field.value=code;
+          status.textContent=message;
+          const choices=code ? Companion.choices(active,code,visitsSorted(),state.favorites)
+            : recent().filter(l=>l.status==="open").slice(0,3);
+          list.replaceChildren();
+          for (const lounge of choices) {
+            const button=document.createElement("button");
+            button.className=choices.length===1?"primary":"soft";
+            button.textContent=pickerLabel(lounge);
+            button.onclick=()=>{
+              if (test) { status.textContent=copy("Test only · no visit saved","測試完成，未儲存到訪記錄"); return; }
+              closeSheet();
+              openVisitSheet(null,lounge.id);
+            };
+            list.append(button);
+          }
+        }
+        field.onchange=()=>{manual=true;show(field.value,copy("Choose a lounge to review.","選擇貴賓室後確認。"));};
+        if (!test) by("smart-manual").onclick=()=>{
+          closeSheet();
+          openVisitSheet(null,"");
+          by("pick-lounge-btn").click();
+        };
+        if (!gps) return show("",copy("Choose an airport or a recent favourite.","選擇機場或最近到訪的貴賓室。"));
+        status.textContent=copy("Finding your airport… You can also choose it above.","正在配對機場…你也可以自行選擇。");
+        function match(position){
+          if (!sheet.isConnected || manual) return;
+          const code=position ? Companion.airport(position.coords) : "";
+          if (!codes.includes(code)) return show("",copy("No reliable match. Choose your airport above.","未能確定位置，請自行選擇機場。"));
+          if (!test && active.filter(l=>l.airport===code).length===1) {
+            closeSheet();
+            openVisitSheet(null,active.find(l=>l.airport===code).id);
+          } else show(code,copy("Nearby airport · confirm your lounge.","附近機場 · 請確認貴賓室。"));
+        }
+        if (!navigator.geolocation) return match();
+        navigator.geolocation.getCurrentPosition(match,()=>match(),{timeout:8000,maximumAge:60000});
+      }
+    });
+  }
+  function shortcutEntry() {
+    if (!location.hash.startsWith("#check-in=")) return false;
+    const id=location.hash.slice("#check-in=".length);
+    history.replaceState(null,"",location.pathname+location.search);
+    if (sheetStack.length || by("intro")) {
+      toast(copy("Finish the current task before checking in.","請先完成目前的操作。"));return true;
+    }
+    const prefs=smartPreferences();
+    if (!prefs || prefs.id!==id) {
+      openSheet({title:smartLabel(),hideSave:true,body:panel(copy(
+        "This link belongs to another browser or is disabled. Check your usual Home Screen app. No visit was saved.",
+        "連結屬於另一個瀏覽器或已停用。請查看平時使用的主畫面 App。未儲存到訪記錄。"))});
+      return true;
+    }
+    setTab("visits");
+    const now=Date.now(), elapsed=now-Number(localStorage.getItem(promptKey));
+    if (elapsed>=0 && elapsed<prefs.minutes*60000) {
+      toast(copy("Recent reminder · use Smart Check-in for another lounge.","剛剛已提示，可按智能到訪記錄另一間貴賓室。"));
+      return true;
+    }
+    try { localStorage.setItem(promptKey,String(now)); } catch { /* Confirmation remains required. */ }
+    smartPicker(prefs.gps);
+    return true;
+  }
   function journey(all) {
     const year = yearOf(todayYmd());
     const rows = all.filter(v => yearOf(v.date) === year);
@@ -2342,6 +2590,7 @@
       return `<button data-do="view" data-arg="${name}" aria-pressed="${selected}" class="${selected?"chosen":""}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${L(name)}</button>`;
     });
     return `<header><svg class="sofa-mark" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V9q0-4 4-4h10q4 0 4 4v2M14 5v7M5 21v2m18-2v2"/><path d="M7 16v-2.5a2.5 2.5 0 0 0-5 0V18q0 3 3 3h18q3 0 3-3v-4.5a2.5 2.5 0 0 0-5 0V16Z"/></svg><span>${esc(brand.name)}<small>${esc(brand.tagline)}</small></span></header>
+      ${welcome(all)}
       <section class="jade journey">
         <div class="journey-scene">
           ${journeySky(all.length ? getLounge(all[0].loungeId)?.airport : null)}
@@ -2354,7 +2603,8 @@
           <progress aria-label="${L("Active network completion")}" max="${p.total || 1}" value="${p.count}"></progress>
         </div>
       </section>
-      ${action("log", "＋  Log a Lounge Visit", "", "primary")}
+      ${smartPreferences() ? `<div class="quick-actions">${action("log",copy("＋ Log visit","＋ 記錄到訪"),"","primary")}${action("smart",smartLabel())}</div>`
+        : action("log", "＋  Log a Lounge Visit", "", "primary")}
       <div class="segments">${modes.join("")}</div>
       ${state.settings.reminder === "On" && (!state.settings.backup || Date.now() - Date.parse(state.settings.backup) > 30 * 86400000) ? "<small>"+L("Consider exporting a backup in Settings.")+"</small>" : ""}`;
   }
@@ -2470,7 +2720,7 @@
       ${favorite?'<span class="stamp-star" aria-hidden="true">★</span>':""}
     </button>`;
   }
-  function passport() {
+  function passport(changedFilter) {
     const list = network(), actual=Tracker.actual(state.visits),
       p = Tracker.collection(actual, list),
       seen = new Set(actual.map((v) => v.loungeId));
@@ -2481,16 +2731,26 @@
         (!airport || l.airport === airport) &&
         (filter === "All" || seen.has(l.id) === (filter === "Visited")),
     );
-    by("view-passport").innerHTML =
+    const root = by("view-passport");
+    const summary =
+      `<section class="jade">${L("Active network completion")}<h2>${p.total ? Math.round((100 * p.count) / p.total) + "%" : "—"} · ${p.count} / ${p.total}</h2>${isZh()?`歷來收藏 · ${p.lifetime} 間貴賓室`:`Lifetime collection · ${p.lifetime} unique lounges`}</section>`;
+    const hint = `<p class="hint">${L("Only known open lounges in this collection count toward completion. Closed, unavailable and future lounges are excluded. Lifetime includes all recorded IDs.")}</p>`;
+    const airportFilter = select("airport", "Airport", [["", "All airports"], ...airports], airport);
+    const stamps = shown.map(l=>passportStamp(l,list,seen.has(l.id))).join("") || "<p>"+L("No matching lounges")+"</p>";
+    // Keep the native picker mounted. Refocusing a replacement can reopen it on iOS.
+    if (changedFilter) {
+      if (changedFilter === "network") {
+        root.querySelector(".jade").outerHTML = summary;
+        root.querySelector("#airport").closest("label").outerHTML = airportFilter;
+      }
+      root.querySelector(".stamps").innerHTML = stamps;
+      return;
+    }
+    root.innerHTML =
       '<div class="view-inner">' +
       heading(L("Lounge Passport")) +
-      `<section class="jade">${L("Active network completion")}<h2>${p.total ? Math.round((100 * p.count) / p.total) + "%" : "—"} · ${p.count} / ${p.total}</h2>${isZh()?`歷來收藏 · ${p.lifetime} 間貴賓室`:`Lifetime collection · ${p.lifetime} unique lounges`}</section>
-  <p class="hint">${L("Only known open lounges in this collection count toward completion. Closed, unavailable and future lounges are excluded. Lifetime includes all recorded IDs.")}</p>` +
-      networks() +
-      select("airport", "Airport", [["", "All airports"], ...airports], airport) +
-      `<div class="segments">${["All", "Visited", "To Explore"].map((x) => action("filter", x, x, filter === x ? "chosen" : "")).join("")}</div><div class="stamps">` +
-      (shown.map(l=>passportStamp(l,list,seen.has(l.id))).join("") || "<p>"+L("No matching lounges")+"</p>") +
-      "</div>" +
+      summary + hint + networks() + airportFilter +
+      `<div class="segments">${["All", "Visited", "To Explore"].map((x) => action("filter", x, x, filter === x ? "chosen" : "")).join("")}</div><div class="stamps">${stamps}</div>` +
       action("custom", "Add personal lounge") +
       "</div>";
   }
@@ -3185,11 +3445,18 @@
           cycleSelect("defaultCycle", s.primary, "No default")
         : "") +
       networks() +
+      action("personal",copy("Personal greeting","個人問候")) +
+      action("smart-setup",smartLabel()) +
       action("manage", "Manage memberships") +
       action("tour", copy("Replay tour", "重新觀看導覽")) +
       "<h3>"+L("Backup & restore")+"</h3>" +
       line("Last confirmed export", s.backup?.slice(0, 10)) +
       select("reminder", "Monthly reminder", ["Off", "On"], s.reminder) +
+      action("history",copy("Local snapshots","本機快照")) +
+      action("share-backup",copy("Save JSON to Files","儲存 JSON 至「檔案」")) +
+      action("verify",copy("Check backup file","驗證備份檔案")) +
+      '<input type="file" id="verify-file" accept=".json,application/json" hidden>' +
+      action("csv",copy("Export visits · CSV","匯出到訪記錄 · CSV")) +
       recovery()
     );
   }
@@ -3220,6 +3487,10 @@
       }
       forecast = +v;
     } else return;
+    if (id === "network" || id === "airport") {
+      if (currentTab === "passport") passport(id);
+      return;
+    }
     render();
     if(e.target.tagName==="SELECT")by(id)?.focus({preventScroll:true});
   });
@@ -3228,6 +3499,13 @@
     if (!b) return;
     const { do: key, arg } = b.dataset;
     switch (key) {
+      case "smart":return smartPicker(!!smartPreferences()?.gps);
+      case "smart-setup":return smartSettings();
+      case "personal":return personalSettings();
+      case "history":return historySettings();
+      case "share-backup":return exportJson(true);
+      case "csv":return visitsCsv();
+      case "verify":return by("verify-file").click();
       case "log":
         return openVisitSheet();
       case "addCost":
@@ -3624,6 +3902,7 @@
         '<button class="primary" id="retry-storage">' +
         copy("Retry", "重試") +
         "</button></div></main>";
+      recoverySnapshots(by("retry-storage").parentElement);
       by("retry-storage").onclick = () => location.reload();
       return;
     }
@@ -3637,13 +3916,14 @@
       { passive: true },
     );
     document.addEventListener("change", function (e) {
-      if (e.target && e.target.id === "import-file") {
-        importJsonFile(e.target.files && e.target.files[0]);
+      if (["import-file","verify-file"].includes(e.target?.id)) {
+        readBackup(e.target.files?.[0], e.target.id==="verify-file");
         e.target.value = "";
       }
     });
     render();
-    introduceVersion();
+    window.addEventListener("hashchange",shortcutEntry);
+    if (!shortcutEntry()) introduceVersion();
     if ("serviceWorker" in navigator) {
       // Registration checks for a new worker. An offline launch can keep the active one.
       navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch(function () {});

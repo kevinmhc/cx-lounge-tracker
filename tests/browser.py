@@ -455,7 +455,7 @@ with sync_playwright() as pw:
  assert p.evaluate("document.activeElement.closest('.sheet')!==null")
  p.fill('#visit-notes','Still open')
  worker=root/'sw.js'
- worker.write_text(worker.read_text().replace('"45"','"46"'))
+ worker.write_text(worker.read_text().replace('"47"','"48"'))
  p.evaluate('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
  p.wait_for_function('navigator.serviceWorker.ready.then(r=>!!r.waiting)')
  assert p.input_value('#visit-notes')=='Still open'
@@ -464,7 +464,7 @@ with sync_playwright() as pw:
  p=b.new_page()
  p.set_default_timeout(5000)
  p.goto(url)
- p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v46')&&!keys.includes('cx-lounge-tracker-v45'))",timeout=5000)
+ p.wait_for_function("caches.keys().then(keys=>keys.includes('cx-lounge-tracker-v48')&&!keys.includes('cx-lounge-tracker-v47'))",timeout=5000)
  p.evaluate("localStorage.setItem('cx-lounge-tracker-v1',JSON.stringify("+json.dumps(json.loads(Path('tests/legacy.json').read_text())['data'])+"));localStorage.removeItem('cx-lounge-tracker-v2')")
  p.reload()
  assert json.loads(raw())['visits'][0]['id']=='v1'
@@ -496,7 +496,18 @@ with sync_playwright() as pw:
  p.fill("#c-airport","AAA")
  p.fill("#collection","Sample")
  save()
- p.select_option("#network","Personal · Sample")
+ picker=p.locator("#view-passport #network").element_handle()
+ for choice in ["Personal · Sample","Cathay","Personal","Cathay"]:
+  picker.select_option(choice)
+  assert picker.evaluate("el=>el.isConnected") and picker.input_value()==choice
+  assert json.loads(raw())['settings']['network']==choice
+  assert p.locator("#view-passport .hint").count()==1
+  if choice=="Cathay": assert p.locator(".stamp-label").count()>1
+ airport_picker=p.locator("#airport").element_handle()
+ airport_picker.select_option("HKG")
+ assert airport_picker.evaluate("el=>el.isConnected") and airport_picker.input_value()=="HKG"
+ picker.select_option("Personal · Sample")
+ assert p.input_value("#airport")==""
  assert p.inner_text(".stamp-label")=="AAA"
  act("detail")
  assert "Example" in p.inner_text(".sheet")

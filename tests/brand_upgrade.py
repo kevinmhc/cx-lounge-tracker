@@ -64,7 +64,7 @@ def upgrade(browser, revision):
         page.close()
         page = context.new_page()
         page.goto(url)
-        page.wait_for_function("caches.keys().then(keys=>keys.length===1 && keys.includes('cx-lounge-tracker-v45'))")
+        page.wait_for_function("caches.keys().then(keys=>keys.length===1 && keys.includes('cx-lounge-tracker-v47'))")
         assert page.title() == "Loungely"
         assert page.evaluate("navigator.serviceWorker.ready.then(r=>!r.waiting)")
         Handler.offline = True
@@ -86,6 +86,6 @@ def upgrade(browser, revision):
 
 with sync_playwright() as pw:
     for browser in [pw.chromium.launch(executable_path='/usr/bin/chromium'),pw.webkit.launch()]:
-        for build in ['fb6a82d','22ca7be','26a2350']:
+        for build in ['fb6a82d','22ca7be','26a2350','9fb9666']:
             upgrade(browser,build)
         browser.close()

@@ -1258,3 +1258,14 @@ input[type="checkbox"] {
 }
 @keyframes intro-copy { from { opacity: 0; transform: translateY(6px); } }
 @keyframes tour-ring { from { outline-offset: 10px; } }
+
+/* v2.2 */
+.welcome { margin: 0 0 8px; overflow-wrap: anywhere; }
+.welcome b { display: block; font-size: 21px; letter-spacing: -.45px; line-height: 1.25; }
+.welcome span { display: block; margin-top: 4px; color: var(--secondary); font-size: 14px; }
+.quick-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quick-actions button { min-width: 0; margin: 4px 0; padding: 10px 6px; font-size: 15px; }
+.setup-steps { padding-inline-start: 22px; font-size: 15px; line-height: 1.5; }
+.setup-steps li { margin: 8px 0; }
+#smart-link { width: 100%; background: var(--card); border-radius: 12px; padding: 12px; font-size: 16px; }
+#smart-choices button { margin: 10px 0; }
