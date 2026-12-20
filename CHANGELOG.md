@@ -203,3 +203,8 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Added opt-in Smart Check-in, iPhone Shortcuts setup, optional airport detection, a practice mode, quick lounge selection and repeat prompt controls. All visits still require confirmation.
 - Added optional three-day snapshot history, snapshot recovery downloads, JSON integrity checks, file sharing and visits CSV export. Preserved v2 records and v1 import support.
 - Added synthetic companion tests and the v2.1 release to offline upgrade coverage. Physical iPhone Shortcuts, live positioning and Files sharing await Founder UAT.
+
+### Passport picker · v2.2 draft · shell v47
+
+- Keep the active collection or airport picker mounted while updating Passport results. Avoid forcing focus back to a replacement selector on iOS.
+- Node, Chromium and WebKit browser checks passed, including repeated switches to Cathay, selection persistence, invalid airport reset and offline worker update. Physical iPhone picker behaviour awaits UAT.

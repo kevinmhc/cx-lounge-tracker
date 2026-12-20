@@ -2720,7 +2720,7 @@
       ${favorite?'<span class="stamp-star" aria-hidden="true">★</span>':""}
     </button>`;
   }
-  function passport() {
+  function passport(changedFilter) {
     const list = network(), actual=Tracker.actual(state.visits),
       p = Tracker.collection(actual, list),
       seen = new Set(actual.map((v) => v.loungeId));
@@ -2731,16 +2731,26 @@
         (!airport || l.airport === airport) &&
         (filter === "All" || seen.has(l.id) === (filter === "Visited")),
     );
-    by("view-passport").innerHTML =
+    const root = by("view-passport");
+    const summary =
+      `<section class="jade">${L("Active network completion")}<h2>${p.total ? Math.round((100 * p.count) / p.total) + "%" : "—"} · ${p.count} / ${p.total}</h2>${isZh()?`歷來收藏 · ${p.lifetime} 間貴賓室`:`Lifetime collection · ${p.lifetime} unique lounges`}</section>`;
+    const hint = `<p class="hint">${L("Only known open lounges in this collection count toward completion. Closed, unavailable and future lounges are excluded. Lifetime includes all recorded IDs.")}</p>`;
+    const airportFilter = select("airport", "Airport", [["", "All airports"], ...airports], airport);
+    const stamps = shown.map(l=>passportStamp(l,list,seen.has(l.id))).join("") || "<p>"+L("No matching lounges")+"</p>";
+    // Keep the native picker mounted. Refocusing a replacement can reopen it on iOS.
+    if (changedFilter) {
+      if (changedFilter === "network") {
+        root.querySelector(".jade").outerHTML = summary;
+        root.querySelector("#airport").closest("label").outerHTML = airportFilter;
+      }
+      root.querySelector(".stamps").innerHTML = stamps;
+      return;
+    }
+    root.innerHTML =
       '<div class="view-inner">' +
       heading(L("Lounge Passport")) +
-      `<section class="jade">${L("Active network completion")}<h2>${p.total ? Math.round((100 * p.count) / p.total) + "%" : "—"} · ${p.count} / ${p.total}</h2>${isZh()?`歷來收藏 · ${p.lifetime} 間貴賓室`:`Lifetime collection · ${p.lifetime} unique lounges`}</section>
-  <p class="hint">${L("Only known open lounges in this collection count toward completion. Closed, unavailable and future lounges are excluded. Lifetime includes all recorded IDs.")}</p>` +
-      networks() +
-      select("airport", "Airport", [["", "All airports"], ...airports], airport) +
-      `<div class="segments">${["All", "Visited", "To Explore"].map((x) => action("filter", x, x, filter === x ? "chosen" : "")).join("")}</div><div class="stamps">` +
-      (shown.map(l=>passportStamp(l,list,seen.has(l.id))).join("") || "<p>"+L("No matching lounges")+"</p>") +
-      "</div>" +
+      summary + hint + networks() + airportFilter +
+      `<div class="segments">${["All", "Visited", "To Explore"].map((x) => action("filter", x, x, filter === x ? "chosen" : "")).join("")}</div><div class="stamps">${stamps}</div>` +
       action("custom", "Add personal lounge") +
       "</div>";
   }
@@ -3477,6 +3487,10 @@
       }
       forecast = +v;
     } else return;
+    if (id === "network" || id === "airport") {
+      if (currentTab === "passport") passport(id);
+      return;
+    }
     render();
     if(e.target.tagName==="SELECT")by(id)?.focus({preventScroll:true});
   });
