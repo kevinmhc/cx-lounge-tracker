@@ -296,6 +296,23 @@ const Tracker = (() => {
       ...calculate(cost, eligible.length, c.target, extra),
     };
   }
+  // Calendar dates in UTC avoid daylight-saving offsets. Today counts as elapsed.
+  function pace(c, result, today = localDate()) {
+    const day = 86400000;
+    const duration = (Date.parse(c.end)-Date.parse(c.start))/day+1;
+    const elapsed = Math.max(0, Math.min(duration, (Date.parse(today)-Date.parse(c.start))/day+1));
+    const n = result.eligible.length;
+    const remaining = duration-elapsed;
+    const monthly = elapsed ? n * 365.2425 / (12*elapsed) : null;
+    // A single visit early in a cycle is too little evidence to extrapolate.
+    const ready = elapsed >= 14 && n >= 2 && remaining > 0;
+    const projected = ready ? Math.floor(n * duration / elapsed) : null;
+    const average = projected && result.cost != null ? result.cost/projected : null;
+    const wait = ready && result.needed > 0 ? Math.ceil(result.needed*elapsed/n) : null;
+    const eta = wait && wait <= remaining ? new Date(Date.parse(today)+wait*day).toISOString().slice(0,10) : null;
+    return {duration, elapsed, remaining, monthly, projected, average, eta,
+      unique:new Set(result.eligible.map(v=>v.loungeId)).size};
+  }
   function collection(visits, list) {
     const seen = new Set(visits.map((v) => v.loungeId)),
       active = list.filter((l) => l.status === "open");
@@ -317,6 +334,7 @@ const Tracker = (() => {
     migrate,
     calculate,
     summary,
+    pace,
     collection,
     methods,
     covers,

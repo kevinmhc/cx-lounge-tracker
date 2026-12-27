@@ -264,7 +264,7 @@ def run(browser, url):
     tab('cost')
     p.select_option('#cycle','dest')
     # The same-day visit with ID "two" remains eligible in Essential mode.
-    assert p.locator('#view-cost .pair').filter(has_text='Eligible visits').locator('strong').inner_text()=='2'
+    assert p.locator('#view-cost .cost-inputs .pair').filter(has_text='Eligible visits').locator('strong').inner_text()=='2'
     assert 'HKD 6,075.00' in p.inner_text('#view-cost .jade'),p.inner_text('#view-cost')
     tab('settings')
     p.select_option('#mode','Advanced')

@@ -208,3 +208,9 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 
 - Keep the active collection or airport picker mounted while updating Passport results. Avoid forcing focus back to a replacement selector on iOS.
 - Node, Chromium and WebKit browser checks passed, including repeated switches to Cathay, selection persistence, invalid airport reset and offline worker update. Physical iPhone picker behaviour awaits UAT.
+
+### v2.3 · Membership Intelligence · draft · shell v48
+
+- Added validity ring, observed pace, estimated expiry count, average and target date, plus per-cycle comparison bars and unique lounge counts.
+- Added local Membership Wrapped PNG for completed cycles. Programme and cost sharing are opt-in. Existing eligibility, storage and manual scenarios are unchanged.
+- Added synthetic pace and bilingual mobile export tests. Native iPhone sharing requires UAT.
