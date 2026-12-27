@@ -1281,3 +1281,19 @@ input[type="checkbox"] {
 .compare-cycle {overflow-wrap:anywhere}
 .compare-cycle + .compare-cycle {border-top:1px solid var(--separator);margin-top:16px;padding-top:20px}
 .compare-cycle progress {width:100%;height:10px;accent-color:var(--green)}
+
+/* Loungely identity */
+.sofa-mark {border-radius:13px;flex:none}
+.visits-layout header {font-size:23px;letter-spacing:-.8px;font-weight:720;line-height:1.15;gap:12px}
+.visits-layout header small {margin-top:3px}
+:lang(zh-Hant) :is(h1,h2,h3,summary,.welcome b) {letter-spacing:0;line-height:1.35}
+.place-art {float:right;width:min(30%,128px);margin-left:12px;color:var(--green)}
+.place-art + h1 + .pair {clear:both}
+.story-nav {display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px}
+.story-nav button {padding:0;font-size:26px;margin:0}
+.story-nav button:disabled {opacity:.4}
+.story-nav select {min-width:0;width:100%;height:46px;background:var(--card);color:var(--label);font:inherit;font-weight:600;border-radius:12px;border:0;padding:0 8px}
+@media(prefers-reduced-motion:no-preference) {
+  .place-art,.sofa-mark {animation:arrive .32s ease-out}
+  @keyframes arrive {from{opacity:.3;transform:translateY(3px)}}
+}

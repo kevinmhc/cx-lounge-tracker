@@ -49,6 +49,32 @@ def run(browser, url):
         with page.expect_download() as item:page.click('#download')
         assert item.value.path().read_bytes()[:8]==bytes.fromhex('89504e470d0a1a0a')
         page.click('[data-sheet-close]')
+        page.click('.tab[data-tab=stats]')
+        page.click('[data-do=wrap]')
+        assert not page.is_visible('#finance')
+        page.click('[data-sheet-close]')
+        page.select_option('#membership','cycle1')
+        page.click('[data-do=wrap]')
+        menu='.story-nav select'
+        assert page.locator(menu+' option').count()==7
+        page.check('#finance')
+        for i in range(1,8):
+            page.select_option(menu,str(i))
+            assert page.input_value(menu)==str(i) and f'0{i}' in label()
+            assert ('HKD' in label())==(i==6)
+            with page.expect_download() as download:page.click('#download')
+            assert download.value.path().read_bytes()[16:24]==bytes.fromhex('0000043800000780')
+            if os.getenv('CAPTURE'):download.value.save_as(f'/tmp/story-{language}-{i}.png')
+        page.select_option(menu,'6')
+        page.uncheck('#finance')
+        assert page.input_value(menu)=='0' and 'HKD' not in label()
+        page.uncheck('#personal')
+        assert page.locator(menu+' option').count()==4
+        page.click('.story-nav button:last-child')
+        assert page.input_value(menu)=='1' and 'HKG' not in label()
+        page.click('[data-sheet-close]')
+        page.click('.tab[data-tab=visits]')
+        if os.getenv('CAPTURE'):page.screenshot(path=f'/tmp/home-{language}.png')
     assert not errors,errors
     print('Pace, comparison and private cycle exports passed')
 

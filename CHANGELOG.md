@@ -214,3 +214,9 @@ Synthetic 390 × 844 WebKit captures at three scroll positions. These are simula
 - Added validity ring, observed pace, estimated expiry count, average and target date, plus per-cycle comparison bars and unique lounge counts.
 - Added local Membership Wrapped PNG for completed cycles. Programme and cost sharing are opt-in. Existing eligibility, storage and manual scenarios are unchanged.
 - Added synthetic pace and bilingual mobile export tests. Native iPhone sharing requires UAT.
+
+### v2.4 · Loungely identity · draft · shell v49
+
+- Introduced original App and Home Screen icons, a matching header, seasonal banners and local artwork in lounge details.
+- Added seven bilingual annual story pages alongside the original poster, with individual PNG downloads and native sharing where available. The membership page requires an applicable cycle and explicit consent.
+- Added synthetic story navigation, privacy and PNG dimension tests. Physical iOS icon refresh and native sharing remain for UAT.
