@@ -444,7 +444,7 @@
     "Monthly reminder": "每月提醒",
     "Off": "關閉",
     "On": "開啟",
-    "Preferences · v2.3": "偏好設定 · v2.3",
+    "Preferences · v2.4": "偏好設定 · v2.4",
     "Did the backup finish downloading?": "備份已完成下載嗎？",
     "Replace all data and settings? Visits / custom lounges / costs / memberships": "取代所有資料及設定嗎？到訪／自訂貴賓室／成本／會籍"
   };
@@ -1640,7 +1640,7 @@
     html+=preferences()+'<div class="group">'
     html += '<button type="button" class="row" data-action="export"><div class="row-main"><p class="row-title">' + esc(t("settings.export")) + "</p></div>" + chevron() + "</button>";
     html += '<button type="button" class="row" data-action="import"><div class="row-main"><p class="row-title">' + esc(t("settings.import")) + "</p></div>" + chevron() + "</button>";
-    html+='</div><h3>' + L("Preferences · v2.3") + '</h3>'
+    html+='</div><h3>' + L("Preferences · v2.4") + '</h3>'
     html += '<div class="section-title">' + esc(t("settings.language")) + '</div><div class="group">';
     html += settingRow("lang", "en", t("settings.lang.en"), s.lang === "en");
     html += settingRow("lang", "zh-Hant", t("settings.lang.zh"), s.lang === "zh-Hant");
@@ -2386,9 +2386,24 @@
       .filter(Boolean);
   }
   // Keep the decoration independent of the visit counts and Passport progress.
+  function seasonalSky() {
+    const date = new Date(), month=date.getMonth()+1, day=date.getDate();
+    const lunar = new Intl.DateTimeFormat("en-u-ca-chinese",{month:"numeric",day:"numeric"}).formatToParts(date);
+    const part = key=>Number(lunar.find(p=>p.type===key)?.value);
+    const lights = '<path d="M103 3q57 28 117 2" fill="none" stroke="#eaca91"/>';
+    if (part("month")===1 && part("day")<=15)
+      return lights+[129,158,198].map((x,i)=>`<g transform="translate(${x} ${i===1?16:12})"><path stroke="#eaca91" d="M0 0v23"/><ellipse cy="11" rx="6" ry="8" fill="#b96048" stroke="#eaca91"/></g>`).join("");
+    if(month===12 && day>=15 || month===1 && day<=7) {
+      const rays=month===12?"M0-4V4M-4 0H4M-3-3L3 3M-3 3L3-3":"M0-9V-4M0 4V9M-9 0H-4M4 0H9M-6-6L-3-3M6-6L3-3M6 6L3 3M-6 6L-3 3";
+      return [[105,17],[130,48],[202,56],[90,60],[211,12]].map(([x,y],i)=>`<path transform="translate(${x} ${y}) scale(${i%2?.6:1})" d="${rays}" stroke="#f1d7a5" stroke-width="1.4"/>`).join("");
+    }
+    if(month>=6 && month<=8) return '<path d="M187 68q5-6 10-1q4-7 11-6M95 33q4-4 8 0q3-6 8-5" stroke="#ffe4a9" fill="none" stroke-width="1.5"/>';
+    return "";
+  }
   function journeySky(airport) {
     const [shape, detail] = Object.hasOwn(skylines,airport) ? skylines[airport] : ["",""];
     return `<svg class="journey-sky" viewBox="0 0 220 150" aria-hidden="true">
+      ${seasonalSky()}
       <circle cx="153" cy="81" r="25" fill="#e7c68b"/>
       <g fill="none" stroke="#e7c68b">
         <circle cx="153" cy="81" r="34" opacity=".28"/>
@@ -2589,7 +2604,7 @@
       const selected = (state.settings.view || "Timeline") === name;
       return `<button data-do="view" data-arg="${name}" aria-pressed="${selected}" class="${selected?"chosen":""}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${icon}</svg>${L(name)}</button>`;
     });
-    return `<header><svg class="sofa-mark" aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11V9q0-4 4-4h10q4 0 4 4v2M14 5v7M5 21v2m18-2v2"/><path d="M7 16v-2.5a2.5 2.5 0 0 0-5 0V18q0 3 3 3h18q3 0 3-3v-4.5a2.5 2.5 0 0 0-5 0V16Z"/></svg><span>${esc(brand.name)}<small>${esc(brand.tagline)}</small></span></header>
+    return `<header><img class="sofa-mark" alt="" width="46" height="46" src="./icon-192.png"><span>${esc(brand.name)}<small>${esc(brand.tagline)}</small></span></header>
       ${welcome(all)}
       <section class="jade journey">
         <div class="journey-scene">
@@ -2761,6 +2776,7 @@
       title: l.airport,
       hideSave: true,
       body:
+        (Object.hasOwn(skylines,l.airport)?'<div class="place-art">'+stampArtwork(l.airport)+'</div>':"") +
         heading(loungeName(l)) +
         line("Operator", l.custom ? l.operator||L("Unknown") : "Cathay Pacific") +
         line("Category", l.class?classLabel(l.class):"—") +
@@ -3158,7 +3174,7 @@
     <path d="M20 141Q20 65 90 44" stroke-dasharray="4 5" stroke-width="1.5"/>
     <path fill="currentColor" stroke="none" transform="rotate(60 106 38)" d="M104 32q2-18 4 0v3l13 9v3l-13-5v8l4 4v2l-6-2-6 2v-2l4-4v-8l-13 5v-3l13-9z"/>
   </svg>`;
-  function flyingDNA(st, {locations, categories}) {
+  function traveller(st, {locations, categories}) {
     const n = st.total, top = st.loungeRank[0], airports = knownAirports(st).length;
     const rules = [
       [categories[0]*2 >= n, "First Class Regular","頭等貴賓室常客",
@@ -3178,6 +3194,10 @@
     const [,en,zh,reason] = rules[match];
     const title = n < 5 ? copy("Taking shape","旅程初現") : copy(en,zh);
     const detail = n < 5 ? copy(`${n} of 5 visits recorded for this profile.`,`旅人檔案需要 5 次到訪，已記錄 ${n} 次。`) : reason;
+    return {title,detail,rules,match,n};
+  }
+  function flyingDNA(st,data) {
+    const {title,detail,rules,match,n}=traveller(st,data);
     const intro = copy("After 5 visits, the first rule that fits sets your profile.",
       "累積 5 次到訪後，按以下順序選出首個符合的類型。");
     const descriptions = [
@@ -3349,6 +3369,36 @@
     ctx.restore();
   }
 
+  function storyNight(ctx,airport) {
+    ctx.save();
+    ctx.fillStyle="#103d36";
+    ctx.fillRect(0,0,1080,1920);
+    ctx.strokeStyle="#e6c99155";
+    ctx.lineWidth=3;
+    for(const radius of [175,255,335,415,495]){
+      ctx.beginPath();ctx.arc(826,650,radius,0,2*Math.PI);ctx.stroke();
+    }
+    ctx.fillStyle="#ebcf9c";
+    ctx.beginPath();ctx.arc(826,650,122,0,2*Math.PI);ctx.fill();
+    ctx.strokeStyle="#ebcf9c";ctx.lineWidth=4;
+    ctx.setLineDash([10,17]);
+    ctx.stroke(new Path2D("M-30 636Q132 560 310 553T634 373"));
+    ctx.setLineDash([]);
+    ctx.fill(new Path2D("M620 352L715 305L656 396L650 360Z"));
+    ctx.fillStyle="#246052";
+    ctx.fill(new Path2D("M0 836L332 682L457 746L728 612L960 737L1080 650V1020H0Z"));
+    ctx.fillStyle="#0b2e29";
+    ctx.fill(new Path2D("M0 841Q124 775 308 847T753 826L1080 755V1920H0Z"));
+    if (Object.hasOwn(skylines,airport)) {
+      ctx.save();ctx.translate(42,518);ctx.scale(6.25,6.25);
+      ctx.lineWidth=1.2;ctx.strokeStyle="#0b2e29";
+      ctx.fill(new Path2D(skylines[airport][0]));
+      ctx.stroke(new Path2D(skylines[airport][1]));ctx.restore();
+    }
+    ctx.fillStyle="#8ec5b888";
+    for(const [x,y,w] of [[121,916,219],[83,940,140],[458,916,392],[778,952,170],[461,977,114]]) ctx.fillRect(x,y,w,3);
+    ctx.restore();
+  }
   function cycleWrapped() {
     const c=current();
     if (!c || c.end>=todayYmd()) return;
@@ -3415,19 +3465,50 @@
     openSheet({
       title: L("Lounge Wrapped"),
       hideSave: true,
-      body: '<label class="control"><input type="checkbox" checked id="personal"> ' + L("Show top lounge and awards") + '</label><label class="control"><input type="checkbox" id="finance"> ' + L("Include selected cycle average") + '</label><canvas width="1080" height="1920"></canvas><button class="primary" id="download">' + L("Download PNG") + '</button><button class="soft" id="share">' + L("Share image") + '</button>',
+      body: `<div class="story-nav"><button class="soft" aria-label="${copy("Previous page","上一頁")}">‹</button><select aria-label="${copy("Story page","回顧頁面")}"></select><button class="soft" aria-label="${copy("Next page","下一頁")}">›</button></div>` +
+        '<label class="control"><input type="checkbox" checked id="personal"> ' + copy("Show lounge details, profile and awards","顯示貴賓室詳情、旅人檔案及成就") + '</label><label class="control"><input type="checkbox" id="finance"> ' + copy("Include membership and cycle average","顯示會籍及週期平均成本") + '</label><canvas width="1080" height="1920"></canvas><button class="primary" id="download">' + L("Download PNG") + '</button><button class="soft" id="share">' + L("Share image") + '</button>',
       onMount(sheet) {
         const canvas = sheet.querySelector("canvas"),
           ctx = canvas.getContext("2d");
         by("finance").parentElement.hidden = !showCost;
+        if (!showCost) by("finance").disabled=true;
+        const profile=traveller(st,breakdown(st));
+        const pages=[
+          copy("Year in review","年度總覽"),
+          copy("Your year with Loungely","與 Loungely 同行的一年"),
+          copy("Journey in numbers","旅程數字"),
+          copy("Your Flying DNA","你的飛行基因"),
+          copy("Your second home","你的第二個家"),
+          copy("Passport collection","護照收藏"),
+          copy("Membership value","會籍價值"),
+          copy("See you in the lounge","貴賓室再見")
+        ];
+        const bar=sheet.querySelector(".story-nav");
+        const menu=bar.querySelector("select");
+        let index=0;
+        function options() {
+          const allowed=pages.map((title,i)=>i).filter(i=>{
+            if(i===6) return showCost && by("finance").checked;
+            return ![3,4,5].includes(i) || by("personal").checked;
+          });
+          if(!allowed.includes(index)) index=0;
+          menu.replaceChildren(...allowed.map(i=>new Option((i?i+" · ":"")+pages[i],i,false,i===index)));
+          bar.querySelectorAll("button").forEach((button,i)=>{
+            button.disabled=index===(i?allowed.at(-1):0);
+            button.onclick=()=>{index=allowed[allowed.indexOf(index)+(i?1:-1)];draw();};
+          });
+        }
+        menu.onchange=()=>{index=Number(menu.value);};
+
 
         function draw() {
+          options();
           const lines = [];
           const {jade, deep, ivory, secondary, champagne} = wrappedPalette;
           const personal = by("personal").checked && top;
           const financial = showCost && by("finance").checked;
           const lounge = personal ? getLounge(top.key) : null;
-          drawWrappedSky(ctx, lounge?.airport);
+          if(!index) drawWrappedSky(ctx, lounge?.airport);
           const font = isZh()
             ? '"PingFang TC", "PingFang HK", "Noto Sans CJK HK", "Noto Sans CJK TC", system-ui, sans-serif'
             : '"Helvetica Neue", "Helvetica", "Arial", system-ui, sans-serif';
@@ -3436,6 +3517,80 @@
             ctx.font = weight+" "+size+"px "+font;
             lines.push(String(text));
             ctx.fillText(text, x, y, maxWidth);
+          }
+          if(index) {
+            const rows=st.loungeRank;
+            const currentLounge=personal && index===7?getLounge(st.visits[0].loungeId):lounge;
+            const night=[1,3,7].includes(index);
+            if(night) storyNight(ctx,currentLounge?.airport);
+            else drawWrappedSky(ctx,currentLounge?.airport);
+            ctx.textAlign="left";
+            write(brand.name+"   /   "+insightYear,76,140,47,night?"#ebcf9c":jade,724,700);
+            write(pages[index],76,280,84,night?ivory:deep,860,750);
+            ctx.textAlign="center";
+            const hero=(value,label)=>{
+              const len=String(value).length;
+              write(value,540,night?1240:946,len<5?232:len<12?112:82,ivory,954,750);
+              write(label,540,night?1330:1050,47,"#edd6ab",932,600);
+            };
+            const list=(items)=>{
+              items.forEach(([label,value],i)=>{
+                const y=1240+i*139;
+                ctx.textAlign="left";
+                write(label,82,y,43,secondary,500,600);
+                ctx.textAlign="right";
+                write(value,998,y,50,deep,390,700);
+                ctx.fillStyle="#cbdad5";ctx.fillRect(82,y+44,916,2);
+              });
+            };
+            const caption=(title,body)=>{
+              write(title,540,night?1480:1370,74,night?ivory:jade,938,700);
+              write(body,540,night?1580:1502,46,night?"#b7dcd2":secondary,944);
+            };
+            if(index===1) {
+              hero(insightYear,L("Lounge Wrapped"));
+              caption(st.total+" · "+L("Lounge visits"),brand.tagline);
+            } else if(index===2) {
+              hero(st.total,L("Lounge visits"));
+              list([[L("Lounges"),st.uniqueCount],[L("Airports"),knownAirports(st).length],
+                [copy("New lounges","新收藏"),newly(st)],[copy("Active months","有到訪的月份"),st.months.length]]);
+            } else if(index===3) {
+              hero(profile.title,insightYear+" · "+brand.name);
+              caption(st.total+" · "+L("Lounge visits"),profile.detail);
+            } else if(index===4) {
+              hero(rankingLabel(lounge),rows[1]?.count===top.count?copy("Joint most visited","並列到訪最多"):L("Most visited"));
+              caption(percent(top.count,st.total),top.count+" / "+st.total+" · "+L("Lounge visits"));
+            } else if(index===5) {
+              hero(st.uniqueCount,st.uniqueCount===1?copy("Lounge","貴賓室"):L("Lounges"));
+              rows.slice(0,4).forEach((row,i)=>{
+                const place=getLounge(row.key), y=1250+i*148;
+                if(Object.hasOwn(skylines,place?.airport)){
+                  ctx.save();
+                  ctx.translate(82,y-70);
+                  ctx.strokeStyle=jade;ctx.lineWidth=2;
+                  for(const path of skylines[place.airport]) ctx.stroke(new Path2D(path));
+                  ctx.restore();
+                }
+                ctx.textAlign="left";
+                write(rankingLabel(place),280,y-12,46,deep,590,700);
+                ctx.textAlign="right";
+                write("× "+row.count,994,y-12,42,secondary,119);
+              });
+            } else if(index===6) {
+              hero(cash(cycle,result.average),L("Average cost per lounge visit"));
+              caption(cycle.program+" · "+cycle.tier,cycle.start+" — "+cycle.end);
+              write(result.eligible.length+" · "+L("Eligible visits"),540,1610,46,deep,900);
+            } else {
+              hero(brand.name,brand.tagline);
+              caption(insightYear+" · "+st.total+" "+L("Lounge visits"),copy("Until the next journey.","期待下次再同行。"));
+              if(personal) write(earned.filter(b=>b.id!=="runner").slice(-2).map(b=>t("badge."+b.id)).join("   ·   "),540,1680,40,"#ebcf9c",938);
+            }
+            ctx.textAlign="left";
+            write(brand.name,82,1836,48,night?"#ebcf9c":jade,740,700);
+            ctx.textAlign="right";
+            write("0"+index,998,1836,48,night?"#b7dcd2":secondary,120,600);
+            publishCanvas(canvas,lines,"loungely-"+insightYear+"-0"+index);
+            return;
           }
           ctx.textAlign = "left";
           write(insightYear, 77, 180, 123, jade, 600, 650);
