@@ -1162,7 +1162,7 @@ input[type="checkbox"] {
 .goal { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding-bottom: 16px; }
 .goal progress { margin: 8px 0 0; height: 7px; }
 .goal svg { width: 32px; height: 32px; color: var(--green); }
-.profile .recap { display: block; width: 100%; margin-top: 24px; border-radius: 16px; text-align: left; background: #e9d7b7; color: #123d35; font-size: 14px; font-weight: 600; }
+.profile .recap,#view-cost .recap { display: block; width: 100%; margin-top: 24px; border-radius: 16px; text-align: left; background: #e9d7b7; color: #123d35; font-size: 14px; font-weight: 600; }
 .recap>svg { top: -4px; color: #1b5c52; }
 .recap b { display: block; margin: 4px 0 20px; font-size: 24px; letter-spacing: -.5px; }
 @media(min-width:600px) { .perspective>div { grid-template-columns: repeat(4,1fr); } }
@@ -1269,3 +1269,15 @@ input[type="checkbox"] {
 .setup-steps li { margin: 8px 0; }
 #smart-link { width: 100%; background: var(--card); border-radius: 12px; padding: 12px; font-size: 16px; }
 #smart-choices button { margin: 10px 0; }
+
+/* Membership pace and cycle comparison */
+.pace-row {display:flex;gap:20px;align-items:center;margin-bottom:12px}
+.pace-ring {flex:0 0 96px;padding:7px;border-radius:50%;background:conic-gradient(var(--green) var(--elapsed),var(--fill-strong) 0)}
+.pace-ring div {display:grid;place-content:center;text-align:center;aspect-ratio:1;border-radius:50%;background:var(--card)}
+.pace-ring b {font-size:22px}
+.pace-ring small {font-size:13px}
+.outlook p {line-height:1.45;font-weight:600;color:var(--green)}
+.outlook small,.compare-cycle small {display:block;color:var(--secondary);line-height:1.45}
+.compare-cycle {overflow-wrap:anywhere}
+.compare-cycle + .compare-cycle {border-top:1px solid var(--separator);margin-top:16px;padding-top:20px}
+.compare-cycle progress {width:100%;height:10px;accent-color:var(--green)}

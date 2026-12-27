@@ -74,3 +74,6 @@ Daily snapshots are optional. Keep up to three days of pre-edit state in Indexed
 
 ### Acceptance
 Run node --test, then tests/browser.py, tests/remediation.py, tests/insights.py and tests/companion.py in Chromium and with BROWSER=webkit. Run tests/brand_upgrade.py with Git history available. Verify on a physical iPhone that the link opens the intended storage context, joining Wi-Fi triggers Shortcuts, location denial works, and Files export can be verified before release.
+
+## v2.3 · Membership Intelligence
+Use the selected cycle's existing eligible visits and confirmed reporting cost. Show days remaining including today, the monthly rate (365.2425 / 12 days) and comparison by cycle with separate currencies. Estimate only after 14 elapsed calendar days including today and two visits. Project whole visits by rounding down and estimate target date by rounding required days up. Never report an ETA beyond expiry. Keep manual scenarios separate. For expired cycles offer local 1080 × 1920 Membership Wrapped cards with programme details and finances off by default. No new stored fields.

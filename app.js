@@ -444,7 +444,7 @@
     "Monthly reminder": "每月提醒",
     "Off": "關閉",
     "On": "開啟",
-    "Preferences · v2.2": "偏好設定 · v2.2",
+    "Preferences · v2.3": "偏好設定 · v2.3",
     "Did the backup finish downloading?": "備份已完成下載嗎？",
     "Replace all data and settings? Visits / custom lounges / costs / memberships": "取代所有資料及設定嗎？到訪／自訂貴賓室／成本／會籍"
   };
@@ -1640,7 +1640,7 @@
     html+=preferences()+'<div class="group">'
     html += '<button type="button" class="row" data-action="export"><div class="row-main"><p class="row-title">' + esc(t("settings.export")) + "</p></div>" + chevron() + "</button>";
     html += '<button type="button" class="row" data-action="import"><div class="row-main"><p class="row-title">' + esc(t("settings.import")) + "</p></div>" + chevron() + "</button>";
-    html+='</div><h3>' + L("Preferences · v2.2") + '</h3>'
+    html+='</div><h3>' + L("Preferences · v2.3") + '</h3>'
     html += '<div class="section-title">' + esc(t("settings.language")) + '</div><div class="group">';
     html += settingRow("lang", "en", t("settings.lang.en"), s.lang === "en");
     html += settingRow("lang", "zh-Hant", t("settings.lang.zh"), s.lang === "zh-Hant");
@@ -2973,15 +2973,44 @@
           maximumFractionDigits: 2,
         });
   function comparison() {
-    return state.cycles
-      .map((c) => {
-        const r = Tracker.summary(state, c);
-        return line(
-          cycleLabel(c.id),
-          r.eligible.length + (isZh()?" 次 · 平均 ":" visits · ") + cash(c, r.average) + (isZh()?"":" avg"),
-        );
-      })
-      .join("");
+    const rows = state.cycles.slice().sort((a,b)=>b.start.localeCompare(a.start))
+      .map(c=>({c,r:Tracker.summary(state,c)}));
+    const max = Math.max(1,...rows.map(({r})=>r.eligible.length));
+    return rows.map(({c,r})=>{
+      const n=r.eligible.length;
+      const end=c.end<todayYmd()?c.end:c.start>todayYmd()?copy("Upcoming","尚未開始"):copy("Today","今日");
+      return `<article class="compare-cycle"><b>${esc(c.program)} · ${esc(c.tier)}</b>
+        <small>${c.start} — ${end}</small>
+        <progress max="${max}" value="${n}" aria-label="${L("Eligible visits")}"></progress>
+        ${line("Eligible visits",n)}${line("Lounges",Tracker.pace(c,r).unique)}
+        ${line("Membership acquisition cost",r.pending?copy("Pending FX","待換算"):cash(c,r.cost))}
+        ${line("Average cost per lounge visit",cash(c,r.average))}</article>`;
+    }).join("");
+  }
+  function cycleOutlook(c,r) {
+    const p=Tracker.pace(c,r), n=r.eligible.length;
+    const title=copy("Membership Wrapped","會籍回顧");
+    if(c.end<todayYmd()) return `<button class="recap" data-do="cycle-wrap"><span>${c.start} — ${c.end}<b>${title}</b>${copy("View your completed cycle","查看已完結的會籍週期")}</span>${flightMark}</button>`;
+    if(!p.elapsed) return "";
+    const caption=copy("Days left","餘下日數");
+    const monthly=p.monthly.toLocaleString(lang(),{maximumFractionDigits:1});
+    const note=p.projected==null
+      ? copy("Estimates start after 14 days and two eligible visits.","會籍生效滿 14 日及有兩次合資格到訪後開始估算。")
+      : copy("Estimate based on eligible visits per day since activation.","按會籍生效至今的每日合資格到訪次數估算。");
+    let target="";
+    if (r.needed!=null && (n || r.needed)) {
+      if (!r.needed) target=copy("You’ve reached your cost target.","每次到訪成本已達標。");
+      else {
+        target=copy(`${r.needed} more ${r.needed===1?"visit":"visits"} to reach ${cash(c,c.target)} per visit.`,`再到訪 ${r.needed} 次，每次成本即可降至 ${cash(c,c.target)} 或以下。`);
+        if (p.projected!=null) target+=p.eta ? copy(" Estimated date · "," 預計達標日期 · ")+p.eta :
+          copy(" At this pace, the target falls beyond expiry."," 按目前頻率，預計到期前未能達標。");
+      }
+    }
+    return `<section class="panel outlook"><div class="pace-row">
+      <div class="pace-ring" style="--elapsed:${100*(p.elapsed-1)/p.duration}%"><div><b>${p.remaining+1}</b><small>${caption}</small></div></div>
+      <div><b>${copy("Your pace","到訪頻率")}</b><br>${monthly} ${copy("visits / month","次／月")}</div></div>
+      ${p.projected==null?"":line(copy("Estimated visits by expiry","預計到期總到訪次數"),p.projected)+line(copy("Estimated cost per visit","預計每次到訪成本"),cash(c,p.average))}
+      ${target?'<p>'+esc(target)+'</p>':""}<small>${note}</small></section>`;
   }
   function economics() {
     const c = current();
@@ -3002,7 +3031,7 @@
     const amount = r.pending
       ? r.pending + copy(" pending FX · incomplete", " 筆待換算 · 總額未完整")
       : r.cost == null ? L("No entries") : m(r.cost);
-    const expiry = days ? copy(days + " days left", "餘下 " + days + " 日") : copy("Expired","已到期");
+    const expiry = c.start>todayYmd()?copy("Upcoming","尚未開始"):days ? copy("Active","有效") : copy("Expired","已到期");
     html += cycleSelect("cycle", c.id) +
       `<section class="jade cost-summary">
         <div class="cost-inputs">
@@ -3012,7 +3041,7 @@
         <div class="cost-average">${L("Average cost per lounge visit")}<h2>${esc(m(r.average))}</h2></div>
         <div class="cost-dates">${c.start} – ${c.end} · ${expiry}</div>
       </section>` +
-      onboarding(c) +
+      cycleOutlook(c,r) + onboarding(c) +
       '<div class="manage">'+action("edit","Edit membership")+action("new","Add membership")+"</div>";
     html += panel(
       line("After next visit", m(r.next)) +
@@ -3320,6 +3349,62 @@
     ctx.restore();
   }
 
+  function cycleWrapped() {
+    const c=current();
+    if (!c || c.end>=todayYmd()) return;
+    const r=Tracker.summary(state,c);
+    const title=copy("Membership Wrapped","會籍回顧");
+    openSheet({title,hideSave:true,body:
+      '<label class="control"><input type="checkbox" id="cycle-personal">'+copy("Show programme and tier","顯示計劃及級別")+'</label>'+
+      (r.cost==null?"":'<label class="control"><input type="checkbox" id="cycle-money">'+copy("Include costs","顯示成本")+'</label>')+
+      '<canvas width="1080" height="1920"></canvas><button class="primary" id="download">'+L("Download PNG")+'</button><button class="soft" id="share" hidden>'+L("Share image")+'</button>',
+      onMount(sheet) {
+        const canvas=sheet.querySelector("canvas"),ctx=canvas.getContext("2d");
+        const {jade,deep,ivory,secondary}=wrappedPalette;
+        function draw() {
+          const lines=[];
+          const privateInfo=by("cycle-personal").checked, money=by("cycle-money")?.checked;
+          drawWrappedSky(ctx,privateInfo?getLounge(r.eligible[0]?.loungeId)?.airport:null);
+          function textAt(value,y,size,color=deep) {
+            lines.push(value);
+            ctx.font='700 '+size+'px "Helvetica Neue","PingFang TC",system-ui,sans-serif';
+            ctx.fillStyle=color;
+            ctx.fillText(value,540,y,920);
+          }
+          ctx.textAlign="center";
+          textAt(title,270,84);
+          textAt(c.start+" — "+c.end,350,46,secondary);
+          textAt(r.eligible.length,964,240,ivory);
+          textAt(L("Eligible visits"),1050,58,ivory);
+          textAt(privateInfo?c.program+" · "+c.tier:copy("Your membership","你的會籍"),1260,64);
+          textAt(L("Lounges")+" · "+Tracker.pace(c,r).unique,1360,56,jade);
+          if (money) {
+            textAt(L("Membership acquisition cost")+" · "+cash(c,r.cost),1510,44,secondary);
+            textAt(L("Average cost per lounge visit"),1610,42,secondary);
+            textAt(cash(c,r.average),1710,76);
+          }
+          textAt(brand.name,1840,48,jade);
+          textAt(brand.tagline,1890,32,secondary);
+          publishCanvas(canvas,lines,"membership-"+c.end);
+        }
+        sheet.onchange=draw;
+        draw();
+      }});
+  }
+  function publishCanvas(canvas,lines,name) {
+    canvas.setAttribute("role","img");
+    canvas.setAttribute("aria-label",lines.join(" · "));
+    const share=by("share");
+    share.hidden=true;
+    const revision=canvas.revision=(canvas.revision||0)+1;
+    by("download").onclick=()=>download(canvas.toDataURL(),name+".png");
+    canvas.toBlob(blob=>{
+      if (!blob || revision!==canvas.revision || !canvas.isConnected) return;
+      const file=new File([blob],name+".png",{type:"image/png"});
+      share.hidden=!navigator.canShare?.({files:[file]});
+      share.onclick=()=>navigator.share({files:[file]}).catch(()=>toast(L("Download available")));
+    });
+  }
   function wrapped() {
     const st = computeStats(insightYear,filteredVisits()),
       top = st.loungeRank[0];
@@ -3335,7 +3420,7 @@
         const canvas = sheet.querySelector("canvas"),
           ctx = canvas.getContext("2d");
         by("finance").parentElement.hidden = !showCost;
-        let file,drawVersion=0;
+
         function draw() {
           const lines = [];
           const {jade, deep, ivory, secondary, champagne} = wrappedPalette;
@@ -3392,24 +3477,10 @@
           ctx.fillRect(80,1820,920,2);
           write(brand.name,540,1862,42,jade,920,700);
           write(brand.tagline,540,1901,31,secondary,920,500);
-          canvas.setAttribute("role","img");
-          canvas.setAttribute("aria-label",lines.join(" · "));
-          const revision=++drawVersion;file = null;
-          by("share").hidden = true;
-          canvas.toBlob((blob) => {
-            if (!blob || revision !== drawVersion || !canvas.isConnected) return;
-            file = new File([blob], "wrapped.png", { type: "image/png" });
-            by("share").hidden = !navigator.canShare?.({ files: [file] });
-          });
+          publishCanvas(canvas,lines,"wrapped-"+insightYear);
         }
         sheet.onchange = draw;
         draw();
-        by("download").onclick = () =>
-          download(canvas.toDataURL(), "wrapped-" + insightYear + ".png");
-        by("share").onclick = () =>
-          navigator
-            .share({ files: [file] })
-            .catch(() => toast(L("Download available")));
       },
     });
   }
@@ -3557,6 +3628,7 @@
           forecast = 0;
         }
         return setTab("cost");
+      case "cycle-wrap":return cycleWrapped();
       case "wrap":
         return wrapped();
       case "recover":return exportRaw(arg);
